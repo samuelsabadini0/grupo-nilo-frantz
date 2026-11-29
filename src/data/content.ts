@@ -60,9 +60,9 @@ export const group = {
   /** URL de incorporação do vídeo institucional (YouTube/Vimeo). Vazio mostra o aviso de vídeo pendente. */
   videoUrl: '',
   ecosystem: [
-    { brand: 'nilo', image: '/img/gestante-consulta.webp' },
-    { brand: 'enne', image: '/img/laboratorio.webp' },
-    { brand: 'ife', image: '/img/dna.webp' },
+    { brand: 'nilo', image: '/img/gestante-consulta.webp', href: '/sites/nilo-frantz/' },
+    { brand: 'enne', image: '/img/laboratorio.webp', href: '/sites/enne-clinic/' },
+    { brand: 'ife', image: '/img/dna.webp', href: '/sites/ife/' },
   ] as const,
   stats: [
     { prefix: '+', value: 4, suffix: 'MIL', decimals: 0, label: 'Nascimentos realizados' },

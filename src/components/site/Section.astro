@@ -1,0 +1,342 @@
+---
+// Uma seção dos sites das marcas, montada com os componentes do one page do Grupo.
+// O conteúdo vem do site atual (ver siteSections.ts); o desenho é sempre um destes modelos.
+import Icon from '../Icon.astro';
+import type { Sec, Item } from '../../data/siteSections';
+
+interface Props { s: Sec; flip?: boolean }
+const { s, flip = false } = Astro.props;
+
+const ext = (h?: string) => (h && /^https?:/.test(h) ? { target: '_blank', rel: 'noopener' } : {});
+const plainLen = (h = '') => h.replace(/<[^>]+>/g, '').trim().length;
+const variant =
+  s.reviews.length ? 'quotes'
+  : s.stats.length ? 'stats'
+  : s.form || s.map ? 'contact'
+  : s.acc.length ? 'faq'
+  : s.timeline && s.items.length ? 'timeline'
+  : s.items.length ? (s.kind === 'people' ? 'team' : s.kind === 'posts' ? 'posts' : s.kind === 'steps' ? 'steps' : s.kind === 'tiles' ? (s.tone === 'dark' ? 'rail' : 'tiles') : 'cards')
+  : s.imgs.length ? 'split'
+  : s.buttons.length && plainLen(s.html) < 360 ? 'cta'
+  : 'text';
+const dark = variant === 'cta' || variant === 'rail' || (variant === 'text' && s.tone === 'dark');
+const tint = !dark && (variant === 'faq' || variant === 'stats' || (variant === 'team' && s.tone !== 'light'));
+// Colunas que fecham as linhas sem sobrar item sozinho (5 → 3+2, 7 → 4+3, 10 → 5+5)
+const cols = (n: number, max = 4) => {
+  if (n <= max) return n;
+  if (n % max === 0) return max;
+  if (n % 3 === 0) return 3;
+  if (n === 10 && max >= 4) return 5;
+  return n % max === 1 ? Math.min(3, max) : max;
+};
+const pad = (i: number) => String(i + 1).padStart(2, '0');
+// Depoimento: corta textos muito longos e fecha as aspas só se o original ainda não fechou
+const quote = (t: string) => {
+  const s = t.length > 420 ? t.slice(0, t.lastIndexOf(' ', 420)) + '…' : t.trim();
+  return /[”"]$/.test(s) ? s : `${s}”`;
+};
+const initial = (n: string) => (n.match(/[A-Za-zÀ-ÿ0-9]/)?.[0] ?? '•').toUpperCase();
+const short = plainLen(s.html) < 700;
+const people = (items: Item[]) => !s.full && items.length > 8;
+// Itens agrupados pelo subtítulo original (sem subtítulo = um grupo só)
+const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => {
+  const last = acc[acc.length - 1];
+  if (last && last.label === it.group) last.items.push(it);
+  else acc.push({ label: it.group, items: [it] });
+  return acc;
+}, []);
+---
+<section class:list={['ss', `ss--${variant}`, { 'ss--dark': dark, 'ss--tint': tint }]} id={s.id}>
+  <div class="wrap reveal">
+    {/* Cabeçalho da seção: rótulo + título à esquerda, texto de apoio à direita (como no Grupo) */}
+    {variant !== 'split' && variant !== 'cta' && variant !== 'contact' && variant !== 'faq' && variant !== 'timeline' && (s.title || s.eyebrow || s.html) && (
+      <div class:list={['ss-head', { 'ss-head--wide': !short || !s.title || variant === 'text' && !short }]}>
+        <div>
+          {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
+          {s.title && <h2 class="ss-title">{s.title}</h2>}
+        </div>
+        {s.html && <div class="ss-rich" set:html={s.html} />}
+      </div>
+    )}
+
+    {/* Foto da seção quando o conteúdo principal é uma lista (cards, equipe, posts…) */}
+    {s.imgs.length > 0 && !['split', 'faq', 'contact', 'cta', 'timeline'].includes(variant) && (
+      <div class="media ss-wide"><img src={s.imgs[0]} alt="" loading="lazy" /></div>
+    )}
+
+    {variant === 'timeline' && (
+      <div class:list={['ss-timeline', { 'ss-timeline--solo': !s.title && !s.html && !s.buttons.length && !s.imgs.length }]}>
+        <div class="ss-timeline__head">
+          {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
+          {s.title && <h2 class="ss-title">{s.title}</h2>}
+          {s.html && <div class="ss-rich" set:html={s.html} />}
+          {s.buttons.length > 0 && <div class="ss-btns">{s.buttons.map((b) => <a class="ss-btn" href={b.href} {...ext(b.href)}>{b.text} <Icon name="arrow" size={16} /></a>)}</div>}
+          {s.imgs[0] && <div class="media ss-timeline__img"><img src={s.imgs[0]} alt="" loading="lazy" /></div>}
+        </div>
+        <ol class="ss-timeline__list">
+          {s.items.map((it, i) => (
+            <li class="ss-timeline__step">
+              <span class="ss-timeline__n" aria-hidden="true">{pad(i)}</span>
+              <div>
+                {it.title && <h3>{it.title}</h3>}
+                {it.html && <div class="ss-rich" set:html={it.html} />}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    )}
+
+    {variant === 'split' && (
+      <div class:list={['ss-split', { 'ss-split--flip': flip, 'ss-split--mosaic': s.imgs.length > 1 }]}>
+        <div class="ss-split__media">
+          {s.imgs.length > 1
+            ? s.imgs.slice(0, 4).map((src) => <div class="media"><img src={src} alt="" loading="lazy" /></div>)
+            : <div class="media"><img src={s.imgs[0]} alt="" loading="lazy" /></div>}
+        </div>
+        <div class="ss-split__text">
+          {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
+          {s.title && <h2 class="ss-title">{s.title}</h2>}
+          {s.html && <div class="ss-rich" set:html={s.html} />}
+          {s.buttons.length > 0 && <div class="ss-btns">{s.buttons.map((b) => <a class="ss-btn" href={b.href} {...ext(b.href)}>{b.text} <Icon name="arrow" size={16} /></a>)}</div>}
+        </div>
+      </div>
+    )}
+
+    {variant === 'cta' && (
+      <div class="ss-cta">
+        <div>
+          {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
+          {s.title && <h2 class="ss-title">{s.title}</h2>}
+          {s.html && <div class="ss-rich" set:html={s.html} />}
+        </div>
+        <div class="ss-btns">{s.buttons.map((b) => <a class="ss-pill" href={b.href} {...ext(b.href)}>{b.text} <Icon name="arrow" size={18} /></a>)}</div>
+      </div>
+    )}
+
+    {variant === 'cards' && groups.map((g) => (<>
+      {g.label && <h3 class="ss-sub">{g.label}</h3>}
+      <div class="ss-cards" style={`--cols:${cols(g.items.length)}`}>
+        {g.items.map((it, i) => {
+          const body = (
+            <>
+              <span class="ss-card__n">{it.eyebrow && /^\d+$/.test(it.eyebrow) ? it.eyebrow : pad(i)}</span>
+              {it.eyebrow && !/^\d+$/.test(it.eyebrow) && <p class="ss-card__kicker">{it.eyebrow}</p>}
+              {it.title && <h3>{it.title}</h3>}
+              {it.html && <div class="ss-rich" set:html={it.html} />}
+              {it.href && <span class="link-more">{it.cta || 'Saiba mais'} <Icon name="arrow" size={14} /></span>}
+            </>
+          );
+          return it.href ? <a class="ss-card" href={it.href} {...ext(it.href)}>{body}</a> : <div class="ss-card">{body}</div>;
+        })}
+      </div>
+    </>))}
+
+    {variant === 'tiles' && groups.map((g) => (<>
+      {g.label && <h3 class="ss-sub">{g.label}</h3>}
+      <div class="ss-tiles" style={`--cols:${cols(g.items.length, 3)}`}>
+        {g.items.map((it) => {
+          const body = (
+            <>
+              {it.img && <div class="media"><img src={it.img} alt="" loading="lazy" /></div>}
+              <div class="ss-tile__body">
+                {it.eyebrow && <p class="ss-card__kicker">{it.eyebrow}</p>}
+                {it.title && <h3>{it.title}</h3>}
+                {it.html && <div class="ss-rich" set:html={it.html} />}
+                {it.href && <span class="link-more">{it.cta || 'Saiba mais'} <Icon name="arrow" size={14} /></span>}
+              </div>
+            </>
+          );
+          return it.href ? <a class="ss-tile" href={it.href} {...ext(it.href)}>{body}</a> : <div class="ss-tile">{body}</div>;
+        })}
+      </div>
+    </>))}
+
+    {variant === 'steps' && (
+      <ol class="ss-steps">
+        {s.items.map((it, i) => (
+          <li class:list={['ss-step', { 'ss-step--flip': i % 2 === 1 }]}>
+            <div class="media"><img src={it.img} alt="" loading="lazy" /></div>
+            <div>
+              <span class="ss-card__n">{pad(i)}</span>
+              {it.eyebrow && <p class="eyebrow ss-eyebrow">{it.eyebrow}</p>}
+              {it.title && <h3 class="ss-step__title">{it.title}</h3>}
+              {it.html && <div class="ss-rich" set:html={it.html} />}
+              {it.href && <a class="link-more" href={it.href} {...ext(it.href)}>{it.cta || 'Saiba mais'} <Icon name="arrow" size={14} /></a>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    )}
+
+    {variant === 'team' && groups.map((g) => (<>
+      {g.label && <h3 class="ss-sub">{g.label}</h3>}
+      <div class:list={['ss-team', { 'ss-rail': people(g.items) }]} data-rail={people(g.items) ? '' : undefined}>
+        <div class="ss-team__track" data-rail-track>
+          {g.items.map((it) => {
+            const body = (
+              <>
+                {it.img && <div class="media ss-person__photo"><img src={it.img} alt={it.title ?? ''} loading="lazy" /></div>}
+                <div class="ss-person__body">
+                  <h3>{it.title}</h3>
+                  {[it.eyebrow, ...(it.meta ?? [])].filter(Boolean).map((m) => <p class="ss-person__meta">{m}</p>)}
+                  {it.html && !it.acc && <div class="ss-rich ss-person__text" set:html={it.html} />}
+                  {it.acc?.map((a) => (
+                    <details class="ss-person__cv">
+                      <summary>{a.title} <Icon name="chevron-down" size={14} /></summary>
+                      <div class="ss-rich" set:html={a.html} />
+                    </details>
+                  ))}
+                  {it.href && <span class="link-more">{it.cta || 'Conheça o especialista'} <Icon name="arrow" size={14} /></span>}
+                </div>
+              </>
+            );
+            return <article class="ss-person">{it.href ? <a href={it.href} {...ext(it.href)}>{body}</a> : body}</article>;
+          })}
+        </div>
+        {people(g.items) && (
+          <div class="ss-rail__nav">
+            <button type="button" data-rail-prev aria-label="Anterior" hidden><Icon name="arrow-left" size={20} /></button>
+            <button type="button" data-rail-next aria-label="Próximo"><Icon name="arrow" size={20} /></button>
+          </div>
+        )}
+      </div>
+    </>))}
+
+    {variant === 'posts' && (
+      <div class="ss-posts">
+        {s.items.map((it) => (
+          <article class="ss-post">
+            <a href={it.href ?? '#'} {...ext(it.href)}>
+              {it.img && <div class="media"><img src={it.img} alt="" loading="lazy" /></div>}
+              {it.meta && it.meta.length > 0 && <span class="ss-post__meta">{it.meta.join(' · ')}</span>}
+              <h3>{it.title}</h3>
+              {it.html && <div class="ss-post__excerpt" set:html={it.html} />}
+              <span class="link-more">Ler artigo <Icon name="arrow" size={14} /></span>
+            </a>
+          </article>
+        ))}
+      </div>
+    )}
+
+    {variant === 'rail' && (
+      <div class="ss-dark-rail" data-rail>
+        <div class="ss-dark-rail__track" data-rail-track>
+          {s.items.map((it, i) => (
+            <article class="ss-ncard">
+              {it.img && <div class="media"><img src={it.img} alt="" loading="lazy" /></div>}
+              <div>
+                <span class="ss-card__n">{pad(i)}.</span>
+                {it.title && <h3>{it.title}</h3>}
+                {it.html && <div class="ss-rich" set:html={it.html} />}
+                {it.href && <a class="link-more" href={it.href} {...ext(it.href)}>{it.cta || 'Saiba mais'} <Icon name="arrow" size={14} /></a>}
+              </div>
+            </article>
+          ))}
+        </div>
+        <div class="ss-rail__nav">
+          <button type="button" data-rail-prev aria-label="Anterior" hidden><Icon name="arrow-left" size={20} /></button>
+          <button type="button" data-rail-next aria-label="Próximo"><Icon name="arrow" size={20} /></button>
+        </div>
+      </div>
+    )}
+
+    {variant === 'stats' && (
+      <div class="ss-stats">
+        {s.stats.map((st, i) => (
+          <div class="ss-stat reveal" style={`--d:${i * 0.1}s`}>
+            <strong>
+              {st.prefix && st.prefix !== '%' && <i>{st.prefix}</i>}
+              <span data-count={st.value} data-decimals={st.value.includes('.') ? 1 : 0}>{st.value}</span>{st.suffix}{st.prefix === '%' && '%'}
+            </strong>
+            <span>{st.title}</span>
+          </div>
+        ))}
+      </div>
+    )}
+
+    {variant === 'faq' && (
+      <div class="ss-faq">
+        <div class="ss-faq__head">
+          {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
+          {s.title && <h2 class="ss-title">{s.title}</h2>}
+          {s.html && <div class="ss-rich" set:html={s.html} />}
+          {s.imgs[0] && <div class="media ss-faq__img"><img src={s.imgs[0]} alt="" loading="lazy" /></div>}
+        </div>
+        <div class="ss-acc">
+          {s.acc.map((a) => (
+            <details class="ss-acc__item">
+              <summary><span>{a.title}</span><span class="ss-acc__icon" aria-hidden="true"></span></summary>
+              <div class="ss-acc__body ss-rich" set:html={a.html} />
+            </details>
+          ))}
+        </div>
+      </div>
+    )}
+
+    {variant === 'quotes' && (
+      <div class="ss-quotes" data-slider>
+        {s.reviews.map((q, i) => (
+          <figure class="ss-quote" data-slide hidden={i !== 0}>
+            <span class="ss-quote__mark" aria-hidden="true">“</span>
+            <blockquote>{quote(q.text)}</blockquote>
+            <figcaption>
+              <span class="ss-avatar" aria-hidden="true">{initial(q.name)}</span>
+              <span><strong>{q.name.replace(/^[—–-]\s*/, '')}</strong><small>Avaliação no Google</small></span>
+            </figcaption>
+          </figure>
+        ))}
+        <div class="ss-quotes__nav">
+          <div class="ss-dots">{s.reviews.map((_, i) => <button type="button" data-dot aria-label={`Depoimento ${i + 1}`} aria-current={i === 0 ? 'true' : 'false'}></button>)}</div>
+          <div class="ss-arrows">
+            <button type="button" data-prev aria-label="Depoimento anterior"><Icon name="arrow-left" size={22} /></button>
+            <button type="button" data-next aria-label="Próximo depoimento"><Icon name="arrow" size={22} /></button>
+          </div>
+        </div>
+      </div>
+    )}
+
+    {variant === 'contact' && (
+      <div class:list={['ss-contact', { 'ss-contact--solo': !s.title && !s.eyebrow && !s.html && !s.items.length && !s.buttons.length }]}>
+        <div class="ss-contact__text">
+          {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
+          {s.title && <h2 class="ss-title">{s.title}</h2>}
+          {s.html && <div class="ss-rich" set:html={s.html} />}
+          {s.items.length > 0 && (
+            <dl class="ss-info">
+              {s.items.filter((it) => plainLen(it.html)).map((it) => <div><dt>{it.title}</dt><dd set:html={it.html || ''} /></div>)}
+            </dl>
+          )}
+          {s.buttons.length > 0 && <div class="ss-btns">{s.buttons.map((b) => <a class="ss-btn" href={b.href} {...ext(b.href)}>{b.text} <Icon name="arrow" size={16} /></a>)}</div>}
+        </div>
+        <div class="ss-contact__side">
+          {s.form && (
+            <form class="ss-form" data-site-form>
+              {s.form.fields.map((f, i) => (
+                f.kind === 'checkbox'
+                  ? <label class="ss-form__check"><input type="checkbox" required /> <span>{f.label}</span></label>
+                  : <label class:list={['ss-form__field', { 'ss-form__field--wide': f.kind === 'textarea' }]}>
+                      <span>{f.label || f.ph}</span>
+                      {f.kind === 'textarea' ? <textarea name={`f${i}`} rows="4" placeholder={f.ph}></textarea>
+                        : f.kind === 'select' ? <select name={`f${i}`}>{f.opts.map((o) => <option>{o}</option>)}</select>
+                        : <input name={`f${i}`} type={f.kind} placeholder={f.ph} />}
+                    </label>
+              ))}
+              <button class="ss-btn" type="submit">{s.form.btn} <Icon name="arrow" size={16} /></button>
+            </form>
+          )}
+          {s.map && <div class="ss-map"><iframe src={s.map} title="Mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>}
+        </div>
+      </div>
+    )}
+
+    {s.video && variant !== 'contact' && (
+      <div class="ss-video"><iframe src={s.video.replace(/watch\?v=|youtu\.be\//, 'embed/')} title="Vídeo" loading="lazy" allowfullscreen></iframe></div>
+    )}
+
+    {/* Botões da seção ficam embaixo, centralizados no fluxo do conteúdo */}
+    {!['split', 'cta', 'contact', 'timeline'].includes(variant) && s.buttons.length > 0 && (
+      <div class="ss-btns ss-btns--foot">{s.buttons.map((b) => <a class={dark ? 'ss-pill' : 'ss-btn'} href={b.href} {...ext(b.href)}>{b.text} <Icon name="arrow" size={16} /></a>)}</div>
+    )}
+  </div>
+</section>

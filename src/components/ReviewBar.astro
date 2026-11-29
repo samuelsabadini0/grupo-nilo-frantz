@@ -9,6 +9,15 @@ const path = Astro.url.pathname.slice(base.length).replace(/\/?$/, '/');
 const groups = [
   { label: 'Grupo', links: [{ label: 'Site do Grupo', href: '/' }] },
   {
+    label: 'Sites',
+    links: [
+      { label: 'Nilo Frantz', href: '/sites/nilo-frantz/' },
+      { label: 'Enne Clinic', href: '/sites/enne-clinic/' },
+      { label: 'Enne Lab', href: '/sites/enne-lab/' },
+      { label: 'IFE', href: '/sites/ife/' },
+    ],
+  },
+  {
     label: 'Blogs',
     links: [
       { label: 'Blog geral', href: '/blog/' },

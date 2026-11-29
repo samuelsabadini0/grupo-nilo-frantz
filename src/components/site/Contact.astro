@@ -1,0 +1,104 @@
+---
+// Página de contato no visual do Grupo: topo com aviso, formulário em card sobre o topo com o atendimento
+// das unidades ao lado e cards das unidades com foto, endereço, horário, telefone e e-mail.
+import Icon from '../Icon.astro';
+import type { Contact } from '../../data/siteContact';
+
+interface Props { c: Contact; cta: { text: string; href: string } }
+const { c, cta } = Astro.props;
+const ext = (h?: string) => (h && /^https?:/.test(h) ? { target: '_blank', rel: 'noopener' } : {});
+const tel = (p: string) => `tel:+55${p.replace(/\D/g, '')}`;
+const one = c.units.length === 1 ? c.units[0] : null;
+---
+<section class="ct-hero">
+  <div class="wrap ct-hero__in">
+    <p class="eyebrow ct-hero__eyebrow">Contato</p>
+    <h1>{c.title}</h1>
+    {c.lead && <div class="ct-hero__lead ss-rich" set:html={c.lead} />}
+  </div>
+</section>
+
+<section class="ct-main">
+  <div class="wrap ct-main__in">
+    {c.form && (
+      <form class="ct-form" data-site-form>
+        <div class="ct-form__grid">
+          {c.form.fields.map((f, i) => (
+            f.kind === 'checkbox'
+              ? <label class="ss-form__check"><input type="checkbox" required /> <span>{f.label}</span></label>
+              : <label class:list={['ct-field', { 'ct-field--wide': f.kind === 'textarea' }]}>
+                  <span>{f.label || f.ph}</span>
+                  {f.kind === 'textarea' ? <textarea name={`f${i}`} rows="5" placeholder={f.ph}></textarea>
+                    : f.kind === 'select' ? <select name={`f${i}`}>{f.opts.map((o) => <option>{o}</option>)}</select>
+                    : <input name={`f${i}`} type={f.kind} placeholder={f.ph} />}
+                </label>
+          ))}
+        </div>
+        <button class="ss-btn ct-form__send" type="submit">{c.form.btn} <Icon name="arrow" size={16} /></button>
+      </form>
+    )}
+
+    <aside class="ct-aside">
+      {c.notice && (
+        <div class="ct-notice">
+          <Icon name="calendar" size={22} />
+          <div class="ss-rich" set:html={c.notice} />
+          <a class="ss-pill" href={cta.href} {...ext(cta.href)}>{cta.text} <Icon name="arrow" size={18} /></a>
+        </div>
+      )}
+      {one ? (
+        <div class="ct-card">
+          <p class="eyebrow ss-eyebrow">{one.name}</p>
+          <ul class="ct-rows">
+            {one.address.length > 0 && <li><Icon name="pin" size={18} /><span>{one.address.map((l) => <>{l}<br /></>)}</span></li>}
+            {one.hours.length > 0 && <li><Icon name="clock" size={18} /><span>{one.hours.map((l) => <>{l}<br /></>)}</span></li>}
+            {one.phones.map((p) => <li><Icon name="phone" size={18} /><a href={tel(p)}>{p}</a></li>)}
+            {one.emails.map((e) => <li><Icon name="mail" size={18} /><a href={`mailto:${e}`}>{e}</a></li>)}
+          </ul>
+        </div>
+      ) : c.units.length > 0 && (
+        <div class="ct-card">
+          <p class="eyebrow ss-eyebrow">Atendimento por unidade</p>
+          <ul class="ct-list">
+            {c.units.map((u) => (
+              <li>
+                <strong>{u.name}</strong>
+                {u.phones.map((p) => <a href={tel(p)}><Icon name="phone" size={14} />{p}</a>)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </aside>
+  </div>
+</section>
+
+{c.units.length > 1 && (
+  <section class="ss ct-units">
+    <div class="wrap reveal">
+      <div class="ss-head">
+        <div>
+          {c.unitsEyebrow && <p class="eyebrow ss-eyebrow">{c.unitsEyebrow}</p>}
+          {c.unitsTitle && <h2 class="ss-title">{c.unitsTitle}</h2>}
+        </div>
+      </div>
+      <div class="ct-units__grid">
+        {c.units.map((u) => (
+          <article class="ct-unit">
+            {u.img && <div class="media"><img src={u.img} alt={u.name} loading="lazy" /></div>}
+            <div class="ct-unit__body">
+              <h3>{u.name}</h3>
+              <ul class="ct-rows">
+                {u.address.length > 0 && <li><Icon name="pin" size={17} /><span>{u.address.map((l) => <>{l}<br /></>)}</span></li>}
+                {u.hours.length > 0 && <li><Icon name="clock" size={17} /><span>{u.hours.map((l) => <>{l}<br /></>)}</span></li>}
+                {u.phones.map((p) => <li><Icon name="phone" size={17} /><a href={tel(p)}>{p}</a></li>)}
+                {u.emails.map((e) => <li><Icon name="mail" size={17} /><a href={`mailto:${e}`}>{e}</a></li>)}
+              </ul>
+              {u.href && <a class="link-more" href={u.href}>Conheça a unidade <Icon name="arrow" size={14} /></a>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+)}

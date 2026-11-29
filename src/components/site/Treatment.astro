@@ -1,0 +1,50 @@
+---
+// Página de tratamento no visual do Grupo: hero com resumo, introdução com chamada lateral,
+// passo a passo em linha do tempo, demais seções do original e outros tratamentos.
+import Icon from '../Icon.astro';
+import Section from './Section.astro';
+import type { Treatment } from '../../data/siteTreatments';
+
+interface Props { t: Treatment; cta: { text: string; href: string } }
+const { t, cta } = Astro.props;
+const ext = (h?: string) => (h && /^https?:/.test(h) ? { target: '_blank', rel: 'noopener' } : {});
+---
+<section class:list={['sx-hero', { 'sx-hero--photo': !!t.img }]}>
+  {t.img && <img class="sx-hero__img" src={t.img} alt="" fetchpriority="high" />}
+  <div class="wrap sx-hero__in">
+    <div class="sx-hero__text">
+      {t.eyebrow && <p class="eyebrow sx-hero__eyebrow">{t.eyebrow}</p>}
+      <h1>{t.title}</h1>
+      {t.lead && <div class="sx-hero__lead ss-rich" set:html={t.lead} />}
+      <div class="sx-hero__ctas">
+        <a class="ss-pill" href={cta.href} {...ext(cta.href)}>{cta.text} <Icon name="arrow" size={18} /></a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{(t.intro || t.callout) && (
+  <section class="tr-intro">
+    <div class="wrap tr-intro__in reveal">
+      <div class="tr-intro__text ss-rich" set:html={t.intro || t.callout} />
+      <aside class="tr-callout">
+        <span class="tr-callout__mark" aria-hidden="true">“</span>
+        {t.intro && t.callout ? <div class="ss-rich" set:html={t.callout} /> : <p class="tr-callout__title">{t.title}</p>}
+        <a class="ss-pill" href={cta.href} {...ext(cta.href)}>{cta.text} <Icon name="arrow" size={18} /></a>
+      </aside>
+    </div>
+  </section>
+)}
+
+{t.before.map((s) => <Section s={s} />)}
+
+<Section s={t.steps} />
+
+{t.after.map((s) => <Section s={s} />)}
+
+{t.related.length > 0 && (
+  <Section s={{
+    tone: 'light', eyebrow: t.relatedTitle, title: `Outros ${t.relatedTitle.toLowerCase()}`, html: '', imgs: [], buttons: [],
+    items: t.related.map((r) => ({ title: r.label, href: r.href, cta: 'Conheça' })), kind: 'cards', acc: [], stats: [], reviews: [],
+  }} />
+)}

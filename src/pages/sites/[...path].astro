@@ -1,0 +1,15 @@
+---
+import SitePage from '../../components/site/SitePage.astro';
+import { sites, type SiteData, type SitePage as Page } from '../../data/sitePages';
+
+export const getStaticPaths = () =>
+  sites.flatMap((site) =>
+    site.pages.map((page) => ({
+      params: { path: page.path.replace(/^\/sites\//, '').replace(/\/$/, '') },
+      props: { site, page },
+    })),
+  );
+
+const { site, page } = Astro.props as { site: SiteData; page: Page };
+---
+<SitePage site={site} page={page} />

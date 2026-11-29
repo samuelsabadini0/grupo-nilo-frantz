@@ -1,0 +1,202 @@
+---
+// Página de um site institucional no visual do Grupo: menu com submenus, hero, seções e rodapé.
+// O conteúdo de cada parte vem do site atual; o desenho é o dos componentes do Grupo.
+import Base from '../../layouts/Base.astro';
+import Icon from '../Icon.astro';
+import Section from './Section.astro';
+import Profile from './Profile.astro';
+import Treatment from './Treatment.astro';
+import Contact from './Contact.astro';
+import { brands } from '../../data/brands';
+import { siteHref, type SiteData, type SitePage, type Box, type Block, type Node } from '../../data/sitePages';
+import { toSection, toSections } from '../../data/siteSections';
+import { isProfilePath, isTeamPath, toProfile, teamOf } from '../../data/siteProfiles';
+import { toTreatment } from '../../data/siteTreatments';
+import { isContactPath, toContact } from '../../data/siteContact';
+import '../../styles/site.css';
+
+interface Props { site: SiteData; page: SitePage }
+const { site, page } = Astro.props;
+const brand = brands[site.brand];
+const ext = (h?: string | null) => (h && /^https?:/.test(h) ? { target: '_blank', rel: 'noopener' } : {});
+// Âncoras do one page (IFE, Lab) só funcionam na home: nas outras páginas apontam para a home
+const fixAnchor = (h: string) => (h.startsWith('#') && h.length > 1 && page.path !== siteHref(site.slug) ? siteHref(site.slug) + h : h);
+const logo = site.menu.logo ?? brand.logo?.src;
+
+const [hero, ...sections] = toSections(page.sections);
+// Topo com formulário, mapa ou lista (ex.: Contato): o hero fica com título e texto, o resto vira a seção seguinte
+if (hero.form || hero.map || hero.items.length || hero.acc.length || hero.stats.length || hero.reviews.length) {
+  sections.unshift({ ...hero, eyebrow: undefined, title: undefined, html: '', imgs: [], buttons: [], tone: 'light' });
+  hero.form = undefined; hero.map = undefined; hero.items = []; hero.acc = []; hero.stats = []; hero.reviews = [];
+}
+// Equipe: perfil com modelo próprio; na listagem, retratos da equipe no topo e foto em quem tem texto próprio
+const profile = isProfilePath(page.path) ? toProfile(site, page) : null;
+const contact = isContactPath(page.path) ? toContact(site, page) : null;
+const treatment = profile || contact ? null : toTreatment(site, page);
+const mainCta = site.menu.cta ? { text: site.menu.cta.text, href: site.menu.cta.href } : { text: 'Agende sua consulta', href: '#contato' };
+const team = profile || isTeamPath(page.path) ? teamOf(site) : [];
+const teamPage = site.pages.find((pg) => isTeamPath(pg.path));
+const mosaic = isTeamPath(page.path) && !hero.imgs.length ? team.filter((t) => t.img).slice(0, 3) : [];
+if (isTeamPath(page.path)) {
+  const key = (t = '') => t.toLowerCase().replace(/^(dr|dra)\.?\s*/, '').trim();
+  for (const s of sections) {
+    s.full = true;
+    const who = !s.imgs.length && !s.items.length && team.find((t) => t.img && s.title && key(t.title) === key(s.title));
+    if (who) s.imgs = [who.img!];
+  }
+}
+const heroImg = hero.imgs[0] ?? hero.bg;
+// Banner pronto (arte com texto, como o do IFE): aparece inteiro
+const bannerOnly = !!heroImg && !hero.title && !hero.html;
+// Seções com imagem ao lado do texto alternam o lado, como no Grupo
+let splits = 0;
+const flips = sections.map((s) => (s.imgs.length && !s.items.length && !s.acc.length && !s.reviews.length && !s.stats.length && !s.form && !s.map ? splits++ % 2 === 1 : false));
+
+// Rodapé: colunas de links e textos do rodapé original; blocos de chamada/newsletter viram seção
+const flat = (n: Node): Block[] => ('k' in n ? n.kids.flatMap(flat) : [n]);
+const footerBlocks = (site.footer ?? []).map((b) => ({ box: b, blocks: flat(b) }));
+let footCopy = '';
+let footLogoOnly: string | undefined;
+const isLinks = (bl: Block[]) => bl.some((b) => b.t === 'list' && b.items.some((i) => i.text.trim())) && ( bl.filter((b) => b.t === 'list').length >= 2 || (!bl.some((b) => b.t === 'form' || b.t === 'btn') && bl.some((b) => b.t === 'list')));
+// Blocos só com logos: a logo vai para a coluna da marca
+for (const f of footerBlocks) if (f.blocks.every((b) => b.t === 'img')) footLogoOnly ??= (f.blocks[0] as Extract<Block, { t: 'img' }>)?.src;
+const footerSecs = footerBlocks.filter((f) => !isLinks(f.blocks) && !f.blocks.every((b) => b.t === 'img' || (b.t === 'list' && b.items.every((i) => !i.text.trim())))).map((f) => toSection(f.box as Box)).filter((s) => {
+  // O "© ... direitos reservados" vai para a barra de baixo
+  s.html = s.html.replace(/<p>(?:(?!<\/p>).)*©(?:(?!<\/p>).)*<\/p>/g, (m) => { footCopy = m.replace(/<[^>]+>/g, '').trim(); return ''; });
+  const t = s.html.replace(/<[^>]+>/g, '').trim();
+  const head = `${s.eyebrow ?? ''} ${s.title ?? ''}`;
+  if (!s.form && !s.buttons.length && !s.items.length && /©|direitos reservados/i.test(t + head)) { footCopy = /©/.test(head) ? head.trim() : t; return false; }
+  return true;
+});
+const cols: { title: string; links: { text: string; href?: string | null }[]; html: string[] }[] = [];
+let tagline = '';
+let copyright = '';
+let footLogo: string | undefined;
+for (const f of footerBlocks.filter((f) => isLinks(f.blocks))) {
+  let cur: (typeof cols)[number] | null = null;
+  f.blocks.forEach((b, i) => {
+    const next = f.blocks[i + 1];
+    if (b.t === 'img') footLogo ??= b.src;
+    else if (b.t === 'h') {
+      if (/©|direitos/i.test(b.text)) copyright = b.text;
+      else if (next && (next.t === 'list' || next.t === 'text')) { cur = { title: b.text, links: [], html: [] }; cols.push(cur); }
+      else tagline = tagline ? `${tagline} ${b.text}` : b.text;
+    } else if (b.t === 'list') {
+      if (!cur) { cur = { title: '', links: [], html: [] }; cols.push(cur); }
+      cur.links.push(...b.items);
+    } else if (b.t === 'text') {
+      const t = b.html.replace(/<[^>]+>/g, '').trim();
+      if (/©|direitos reservados/i.test(t)) copyright = t;
+      else if (cur) cur.html.push(b.html);
+      else tagline = tagline || t;
+    }
+  });
+}
+footLogo ??= footLogoOnly;
+// Blocos de informação do rodapé (atendimento, endereço, telefones) viram colunas, não cards
+const infoCols: typeof cols = [];
+for (let i = footerSecs.length - 1; i >= 0; i--) {
+  const f = footerSecs[i];
+  if (f.items.length && !f.form && f.kind === 'cards') {
+    f.items.forEach((it) => infoCols.push({ title: it.title ?? '', links: [], html: [it.html ?? ''] }));
+    if (f.title || f.html) { f.items = []; f.kind = undefined; } else footerSecs.splice(i, 1);
+  }
+}
+// Rodapé original montado com menu próprio (sem links no HTML): as colunas vêm do menu do site
+if (cols.reduce((n, c) => n + c.links.length, 0) < 4) {
+  const keep = cols.splice(0);
+  const loose = site.menu.items.filter((i) => !i.sub.length);
+  site.menu.items.filter((i) => i.sub.length).forEach((i) => cols.push({ title: i.label, links: i.sub.map((s) => ({ text: s.label, href: s.href })), html: [] }));
+  if (loose.length) cols.push({ title: site.name, links: loose.map((i) => ({ text: i.label, href: i.href })), html: [] });
+  cols.push(...keep.filter((c) => c.links.length || c.html.length));
+}
+cols.push(...infoCols.reverse().filter((c) => c.html.some((h) => h.replace(/<[^>]+>/g, '').trim())));
+// Créditos e "legal" ficam no rodapé de baixo
+copyright ||= footCopy || `© ${new Date().getFullYear()} ${site.name}`;
+---
+<Base title={page.title} brand={brand} description={page.description}>
+  <header class="menu menu--overlay sx-menu">
+    <div class="menu__in">
+      <a class="menu__logo sx-menu__logo" href={siteHref(site.slug)} aria-label={site.name}>
+        {logo && <img src={logo} alt={site.name} />}
+      </a>
+      <nav class="menu__nav sx-menu__nav" aria-label="Principal">
+        {site.menu.items.map((item) => item.sub.length ? (
+          <div class="sx-dd">
+            <a href={item.href === '#' ? item.sub[0].href : fixAnchor(item.href)} class="sx-dd__label" aria-haspopup="true">{item.label} <Icon name="chevron-down" size={14} /></a>
+            <div class="sx-dd__panel">
+              {item.sub.map((s) => <a href={fixAnchor(s.href)} {...ext(s.href)}>{s.label}</a>)}
+            </div>
+          </div>
+        ) : (
+          <a href={fixAnchor(item.href)} {...ext(item.href)}>{item.label}</a>
+        ))}
+      </nav>
+      {site.menu.cta && <a class="menu__cta" href={fixAnchor(site.menu.cta.href)} {...ext(site.menu.cta.href)}>{site.menu.cta.text}</a>}
+      <button class="menu__toggle" type="button" data-menu-toggle aria-label="Abrir menu" aria-expanded="false"><Icon name="menu" size={26} /></button>
+    </div>
+  </header>
+
+  <main class="sx">
+    {profile ? (
+      <Profile p={profile} others={team.filter((t) => t.href !== page.path)} teamHref={teamPage?.path} teamLabel={teamPage ? 'Equipe' : site.name} />
+    ) : contact ? (
+      <Contact c={contact} cta={mainCta} />
+    ) : treatment ? (
+      <Treatment t={treatment} cta={mainCta} />
+    ) : bannerOnly ? (
+      <section class="sx-banner" id={hero.id}>
+        <div class="wrap"><img src={heroImg} alt="" fetchpriority="high" /></div>
+      </section>
+    ) : (
+      <section class:list={['sx-hero', { 'sx-hero--photo': !!heroImg, 'sx-hero--team': mosaic.length > 0 }]} id={hero.id}>
+        {heroImg && <img class="sx-hero__img" src={heroImg} alt="" fetchpriority="high" />}
+        {mosaic.length > 0 && (
+          <div class="sx-hero__team" aria-hidden="true">
+            {mosaic.map((m) => <div class="media"><img src={m.img} alt="" fetchpriority="high" /></div>)}
+          </div>
+        )}
+        <div class="wrap sx-hero__in">
+          <div class="sx-hero__text">
+            {hero.eyebrow && <p class="eyebrow sx-hero__eyebrow">{hero.eyebrow}</p>}
+            {hero.title && <h1>{hero.title}</h1>}
+            {hero.html && <div class="sx-hero__lead ss-rich" set:html={hero.html} />}
+            {hero.buttons.length > 0 && (
+              <div class="sx-hero__ctas">
+                {hero.buttons.map((b) => <a class="ss-pill" href={fixAnchor(b.href)} {...ext(b.href)}>{b.text} <Icon name="arrow" size={18} /></a>)}
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    )}
+    {!profile && !treatment && !contact && sections.map((s, i) => <Section s={s} flip={flips[i]} />)}
+  </main>
+
+  <footer class="sx-foot">
+    {footerSecs.map((s) => <Section s={s} />)}
+    <div class="sx-foot__links">
+      <div class="wrap sx-foot__grid" style={`--cols:${Math.min(cols.length, 4)}`}>
+        <div class="sx-foot__brand">
+          {(footLogo ?? logo) && <img src={footLogo ?? logo} alt={site.name} loading="lazy" />}
+          {tagline && <p>{tagline}</p>}
+        </div>
+        <div class="sx-foot__cols">
+          {cols.map((c) => (
+            <div>
+              {c.title && <h3>{c.title}</h3>}
+              {c.links.length > 0 && <ul>{c.links.map((l) => <li>{l.href ? <a href={fixAnchor(l.href)} {...ext(l.href)}>{l.text}</a> : l.text}</li>)}</ul>}
+              {c.html.map((h) => <div class="sx-foot__text" set:html={h} />)}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </footer>
+  <div class="bottom">
+    <div class="bottom__in">
+      <span>{copyright}</span>
+      <span>Parte do <a href="/">Grupo Nilo Frantz</a> · <a href={page.origin} target="_blank" rel="noopener">Ver página atual</a></span>
+    </div>
+  </div>
+</Base>

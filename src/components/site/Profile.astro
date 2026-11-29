@@ -1,0 +1,77 @@
+---
+// Perfil de um especialista no visual do Grupo: topo com retrato emoldurado, texto com card lateral
+// de formação e agendamento, perguntas frequentes, artigos revisados e outros especialistas.
+import Icon from '../Icon.astro';
+import Section from './Section.astro';
+import type { Profile } from '../../data/siteProfiles';
+import type { Item } from '../../data/siteSections';
+
+interface Props { p: Profile; others: Item[]; teamHref?: string; teamLabel: string }
+const { p, others, teamHref, teamLabel } = Astro.props;
+const ext = (h?: string) => (h && /^https?:/.test(h) ? { target: '_blank', rel: 'noopener' } : {});
+---
+<section class="pf-hero">
+  <div class="wrap pf-hero__in">
+    <div class="pf-hero__text">
+      {teamHref
+        ? <a class="eyebrow pf-hero__back" href={teamHref}>{teamLabel}</a>
+        : <p class="eyebrow pf-hero__back">{teamLabel}</p>}
+      <h1>{p.name}</h1>
+      {p.roles.map((r) => <p class="pf-hero__role">{r}</p>)}
+      {p.regs.length > 0 && <div class="pf-hero__regs">{p.regs.map((r) => <span>{r}</span>)}</div>}
+      {p.intro && <div class="pf-hero__lead ss-rich" set:html={p.intro} />}
+      <div class="pf-hero__ctas">
+        <a class="ss-pill" href={p.cta.href} {...ext(p.cta.href)}>{p.cta.text} <Icon name="arrow" size={18} /></a>
+      </div>
+    </div>
+    {p.photo && (
+      <div class="pf-hero__photo">
+        <div class="media"><img src={p.photo} alt={p.name} fetchpriority="high" /></div>
+      </div>
+    )}
+  </div>
+</section>
+
+{(p.blocks.length > 0 || p.formation) && (
+  <section class="pf-body">
+    <div class="wrap pf-body__in reveal">
+      <div class="pf-body__main">
+        {p.blocks.map((b) => (
+          <article class="pf-block">
+            {b.title && <h2 class="ss-title">{b.title}</h2>}
+            <div class="ss-rich" set:html={b.html} />
+          </article>
+        ))}
+      </div>
+      <aside class="pf-aside">
+        {p.formation && (
+          <div class="pf-card">
+            <p class="eyebrow ss-eyebrow">{p.formation.title}</p>
+            <div class="ss-rich pf-formation" set:html={p.formation.html} />
+          </div>
+        )}
+        <div class="pf-card pf-card--cta">
+          <p class="pf-card__kicker">{p.name}</p>
+          {p.regs[0] && <p class="pf-card__reg">{p.regs.join(' · ')}</p>}
+          <a class="ss-pill" href={p.cta.href} {...ext(p.cta.href)}>{p.cta.text} <Icon name="arrow" size={18} /></a>
+        </div>
+      </aside>
+    </div>
+  </section>
+)}
+
+{p.faq && (
+  <Section s={{ tone: 'tint', title: p.faq.title, eyebrow: 'Dúvidas', html: '', imgs: [], buttons: [], items: [], acc: p.faq.items, stats: [], reviews: [] }} />
+)}
+
+{p.rest.map((s) => <Section s={s} />)}
+
+{p.articles && <Section s={{ ...p.articles, eyebrow: p.articles.eyebrow ?? 'Blog' }} />}
+
+{others.length > 0 && (
+  <Section s={{
+    tone: 'light', eyebrow: teamLabel, title: 'Conheça outros especialistas', html: '', imgs: [],
+    buttons: teamHref ? [{ text: 'Ver toda a equipe', href: teamHref }] : [],
+    items: others.slice(0, 4), kind: 'people', acc: [], stats: [], reviews: [],
+  }} />
+)}

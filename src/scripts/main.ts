@@ -188,6 +188,45 @@ $$<HTMLFormElement>('[data-newsletter]').forEach((form) => {
   });
 });
 
+// Sites das marcas: quando uma foto mais alta que o espaço dela precisa ser cortada (object-fit: cover),
+// o enquadramento sobe para o terço de cima, onde ficam rostos e cabeças. Cortes laterais seguem centralizados.
+const focusImages = () => {
+  $$<HTMLImageElement>('.sx img, .ct-main img').forEach((img) => {
+    const apply = () => {
+      if (!img.naturalWidth || getComputedStyle(img).objectFit !== 'cover') return;
+      // Painel imagem + texto: a moldura acompanha o formato da foto (entre 4:5 e 4:3) em vez de cortar
+      const frame = img.closest<HTMLElement>('.ss-split:not(.ss-split--mosaic) .ss-split__media .media');
+      if (frame) {
+        const r = Math.min(Math.max(img.naturalWidth / img.naturalHeight, 0.8), 4 / 3);
+        frame.style.aspectRatio = String(r);
+      }
+      const box = img.getBoundingClientRect();
+      if (!box.width || !box.height) return;
+      const imgRatio = img.naturalHeight / img.naturalWidth;
+      const boxRatio = box.height / box.width;
+      // Foto mais "alta" que a caixa: corte em cima e embaixo → mantém o topo
+      img.style.objectPosition = imgRatio > boxRatio * 1.04 ? 'center 12%' : '';
+    };
+    if (img.complete) apply();
+    else img.addEventListener('load', apply, { once: true });
+  });
+};
+focusImages();
+let focusTimer = 0;
+addEventListener('resize', () => { clearTimeout(focusTimer); focusTimer = window.setTimeout(focusImages, 150); });
+
+// Formulários dos sites das marcas: sem backend por enquanto, apenas confirma na tela
+$$<HTMLFormElement>('[data-site-form]').forEach((form) => {
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const ok = document.createElement('p');
+    ok.className = 'form-ok';
+    ok.setAttribute('role', 'status');
+    ok.textContent = 'Obrigado! Recebemos seus dados e entraremos em contato.';
+    form.replaceChildren(ok);
+  });
+});
+
 // Catálogo de materiais: filtro por tipo (E-book / Infográfico)
 $$('[data-mat-filter]').forEach((group) => {
   const scope = group.closest('[data-ed-list]')!;
