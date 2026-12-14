@@ -585,3 +585,73 @@ a.ss-tile:hover h3 { color: var(--accent); }
   .ss-person .link-more { font-size: 13px; gap: 4px; }
   .ss-person__text { -webkit-line-clamp: 4; font-size: 13px; }
 }
+
+/* ---------- Revisão: grades com a última linha centralizada ---------- */
+.ss-cards, .ss-tiles { --c: var(--cols, 3); --g: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--g); }
+.ss-tiles { --g: 32px 24px; --gx: 24px; }
+.ss-cards > *, .ss-tiles > * { flex: 0 0 calc((100% - (var(--c) - 1) * var(--gx, 16px)) / var(--c)); min-width: 0; }
+.ss-card h3:first-child { margin-top: 0; }
+@media (max-width: 1024px) { .ss-cards, .ss-tiles { --c: min(var(--cols, 3), 2); } }
+@media (max-width: 760px) {
+  .ss-cards, .ss-tiles { --c: 1; }
+  .ss-cards:not(:has(.ss-rich)) { --c: 2; --g: 10px; --gx: 10px; }
+}
+
+/* Seção de texto com botão (padrão da revisão): texto à esquerda, botão à direita */
+.ss--cta:not(.ss--dark) .ss-cta { padding: 56px 64px; background: var(--soft); border-radius: 4px; }
+.ss--cta:not(.ss--dark) .ss-cta .ss-rich { max-width: 720px; }
+@media (max-width: 760px) { .ss--cta:not(.ss--dark) .ss-cta { padding: 32px 22px; } }
+
+/* Perguntas: texto e lista à esquerda, foto à direita na altura do bloco */
+.ss-faq--media { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 72px; align-items: stretch; }
+.ss-faq__main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; align-content: start; }
+.ss-faq:not(.ss-faq--media) .ss-faq__main { grid-column: 1 / -1; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 80px; }
+.ss-faq--media .ss-faq__img { margin-top: 0; aspect-ratio: auto; min-height: 420px; height: 100%; position: sticky; top: 110px; max-height: calc(100vh - 140px); }
+.ss-faq__head .ss-btns { margin-top: 28px; }
+.ss-acc-groups { display: grid; gap: 40px; }
+.ss-acc-groups--two { grid-template-columns: 1fr 1fr; gap: 40px 48px; }
+.ss-acc-groups .ss-sub { margin-bottom: 12px; }
+@media (max-width: 1180px) {
+  .ss-faq--media { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 48px; }
+  .ss-faq:not(.ss-faq--media) .ss-faq__main { gap: 48px; }
+}
+@media (max-width: 1024px) {
+  .ss-faq--media, .ss-faq:not(.ss-faq--media) .ss-faq__main, .ss-acc-groups--two { grid-template-columns: 1fr; }
+  .ss-faq--media .ss-faq__img { position: static; order: -1; aspect-ratio: 16 / 10; min-height: 0; max-height: none; height: auto; }
+}
+
+/* Texto completo dos médicos, cards da mesma altura */
+.ss-person__text { display: block; -webkit-line-clamp: unset; overflow: visible; }
+.ss-team__track { align-items: stretch; }
+
+/* Vídeo do tour (mp4) no painel */
+.ss-split__video { background: #000; }
+.ss-split__video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Formulário da RD Station */
+.ss-rd { padding: 36px; background: var(--soft); border-radius: 4px; }
+.ss--tint .ss-rd { background: #fff; }
+.ss-rd input, .ss-rd select, .ss-rd textarea { font: inherit !important; border-radius: 4px !important; }
+.ss-rd button, .ss-rd input[type="submit"] { background: var(--accent) !important; border-radius: 999px !important; font: inherit !important; }
+@media (max-width: 760px) { .ss-rd { padding: 22px 18px; } }
+.ss-faq:not(.ss-faq--media) .ss-faq__head { position: sticky; top: 120px; }
+@media (max-width: 1024px) { .ss-faq:not(.ss-faq--media) .ss-faq__head { position: static; } }
+
+/* Equipe em grade: última linha incompleta fica centralizada */
+.ss-team:not(.ss-rail) .ss-team__track { --c: 4; display: flex; flex-wrap: wrap; justify-content: center; }
+.ss-team:not(.ss-rail) .ss-team__track > .ss-person { flex: 0 0 calc((100% - (var(--c) - 1) * 20px) / var(--c)); min-width: 0; }
+@media (max-width: 1180px) { .ss-team:not(.ss-rail) .ss-team__track { --c: 3; } }
+@media (max-width: 760px) { .ss-team:not(.ss-rail) .ss-team__track { --c: 2; gap: 12px; } .ss-team:not(.ss-rail) .ss-team__track > .ss-person { flex-basis: calc((100% - 12px) / 2); } }
+
+/* Equipe: currículo recolhido, registro sempre visível */
+.ss-person__cv { margin-top: auto; padding-top: 14px; }
+.ss-person__cv[open] .ss-person__text { margin-top: 12px; }
+.ss-person__cvtitle { margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--deep); }
+.ss-person__meta:first-of-type { color: var(--accent); font-weight: 500; }
+.ss-contact--rd .ss-contact__text .ss-map { margin-top: 32px; height: 360px; }
+/* Foto horizontal ao lado das perguntas: inteira, sem cortar o assunto */
+.ss-faq--media .ss-faq__img.is-wide { height: auto; min-height: 0; aspect-ratio: auto; align-self: start; }
+.ss-faq--media .ss-faq__img.is-wide img { height: auto; }
+/* Abrir o currículo de um não estica os outros cards da linha */
+.ss-team:not(.ss-rail) .ss-team__track { align-items: flex-start; }
+.ss-team .ss-person__cv { margin-top: 6px; }

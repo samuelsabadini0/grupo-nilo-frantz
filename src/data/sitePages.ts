@@ -24,6 +24,7 @@ export type Block =
   | { t: 'reviews'; items: { name: string; text: string }[] }
   | { t: 'form'; fields: { label: string; kind: string; ph: string; opts: string[] }[]; btn: string }
   | { t: 'map'; src: string }
+  | { t: 'rdform'; id: string; ua: string }
   | { t: 'hr' }
   | { t: 'loop'; carousel: boolean; cards: { img?: string | null; href?: string | null; blocks: Block[] }[] }
   | { t: 'carousel'; slides: Box[] }

@@ -200,6 +200,9 @@ const focusImages = () => {
         const r = Math.min(Math.max(img.naturalWidth / img.naturalHeight, 0.8), 4 / 3);
         frame.style.aspectRatio = String(r);
       }
+      // Foto ao lado das perguntas: foto deitada não é esticada na altura do bloco (cortaria o assunto)
+      const side = img.closest<HTMLElement>('.ss-faq--media .ss-faq__img');
+      if (side) side.classList.toggle('is-wide', img.naturalWidth / img.naturalHeight > 1.1);
       const box = img.getBoundingClientRect();
       if (!box.width || !box.height) return;
       const imgRatio = img.naturalHeight / img.naturalWidth;
@@ -265,3 +268,25 @@ document.addEventListener('click', (e) => {
   const a = (e.target as Element).closest?.('a[href="#"]');
   if (a) e.preventDefault();
 });
+
+// Cards lado a lado: títulos com a mesma altura em cada linha, para os textos começarem juntos
+const alignCards = () => {
+  $$<HTMLElement>('.ss-cards, .ss-team__track').forEach((grid) => {
+    const titles = [...grid.querySelectorAll<HTMLElement>(':scope > .ss-card > h3, :scope > .ss-person h3')];
+    titles.forEach((t) => (t.style.minHeight = ''));
+    const rows = new Map<number, HTMLElement[]>();
+    titles.forEach((t) => {
+      const top = Math.round(t.closest<HTMLElement>('.ss-card, .ss-person')!.offsetTop);
+      rows.set(top, [...(rows.get(top) ?? []), t]);
+    });
+    rows.forEach((row) => {
+      if (row.length < 2) return;
+      const h = Math.max(...row.map((t) => t.offsetHeight));
+      row.forEach((t) => (t.style.minHeight = `${h}px`));
+    });
+  });
+};
+alignCards();
+document.fonts?.ready.then(alignCards);
+let alignTimer = 0;
+addEventListener('resize', () => { clearTimeout(alignTimer); alignTimer = window.setTimeout(alignCards, 150); });

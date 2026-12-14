@@ -5,21 +5,37 @@ import Icon from '../Icon.astro';
 import type { Sec, Item } from '../../data/siteSections';
 
 interface Props { s: Sec; flip?: boolean }
-const { s, flip = false } = Astro.props;
+const { s: raw, flip = false } = Astro.props;
+const tidy = (t?: string) => {
+  if (!t) return t;
+  const x = t.trim().replace(/\s*[:|]\s*$/, '');
+  return x.charAt(0).toUpperCase() + x.slice(1);
+};
+const s: Sec = {
+  ...raw,
+  title: tidy(raw.title),
+  eyebrow: tidy(raw.eyebrow),
+  items: raw.items.map((it) => {
+    const [name, reg] = (it.title ?? '').split(/\s+\|\s+/);
+    const meta = reg ? [reg.trim(), ...(it.meta ?? []).filter((m) => m.trim() !== reg.trim())] : it.meta;
+    return { ...it, title: tidy(name), meta };
+  }),
+};
+const isMp4 = (u?: string) => !!u && /\.mp4(\?|$)/i.test(u);
 
 const ext = (h?: string) => (h && /^https?:/.test(h) ? { target: '_blank', rel: 'noopener' } : {});
 const plainLen = (h = '') => h.replace(/<[^>]+>/g, '').trim().length;
 const variant =
   s.reviews.length ? 'quotes'
   : s.stats.length ? 'stats'
-  : s.form || s.map ? 'contact'
+  : s.form || s.map || s.rdForm ? 'contact'
   : s.acc.length ? 'faq'
   : s.timeline && s.items.length ? 'timeline'
   : s.items.length ? (s.kind === 'people' ? 'team' : s.kind === 'posts' ? 'posts' : s.kind === 'steps' ? 'steps' : s.kind === 'tiles' ? (s.tone === 'dark' ? 'rail' : 'tiles') : 'cards')
   : s.imgs.length ? 'split'
-  : s.buttons.length && plainLen(s.html) < 360 ? 'cta'
+  : s.buttons.length ? 'cta'
   : 'text';
-const dark = variant === 'cta' || variant === 'rail' || (variant === 'text' && s.tone === 'dark');
+const dark = (variant === 'cta' && (s.tone === 'dark' || plainLen(s.html) < 360)) || variant === 'rail' || (variant === 'text' && s.tone === 'dark');
 const tint = !dark && (variant === 'faq' || variant === 'stats' || (variant === 'team' && s.tone !== 'light'));
 // Colunas que fecham as linhas sem sobrar item sozinho (5 → 3+2, 7 → 4+3, 10 → 5+5)
 const cols = (n: number, max = 4) => {
@@ -36,7 +52,13 @@ const quote = (t: string) => {
   return /[”"]$/.test(s) ? s : `${s}”`;
 };
 const initial = (n: string) => (n.match(/[A-Za-zÀ-ÿ0-9]/)?.[0] ?? '•').toUpperCase();
-const short = plainLen(s.html) < 700;
+// Acordeão agrupado pelo subtítulo original (ex.: "Investigação feminina" / "Investigação masculina")
+const accGroups = s.acc.reduce<{ label?: string; items: Sec['acc'] }[]>((acc, a) => {
+  const last = acc[acc.length - 1];
+  if (last && last.label === a.group) last.items.push(a);
+  else acc.push({ label: a.group, items: [a] });
+  return acc;
+}, []);
 const people = (items: Item[]) => !s.full && items.length > 8;
 // Itens agrupados pelo subtítulo original (sem subtítulo = um grupo só)
 const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => {
@@ -50,7 +72,7 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
   <div class="wrap reveal">
     {/* Cabeçalho da seção: rótulo + título à esquerda, texto de apoio à direita (como no Grupo) */}
     {variant !== 'split' && variant !== 'cta' && variant !== 'contact' && variant !== 'faq' && variant !== 'timeline' && (s.title || s.eyebrow || s.html) && (
-      <div class:list={['ss-head', { 'ss-head--wide': !short || !s.title || variant === 'text' && !short }]}>
+      <div class="ss-head ss-head--wide">
         <div>
           {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
           {s.title && <h2 class="ss-title">{s.title}</h2>}
@@ -90,9 +112,11 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
     {variant === 'split' && (
       <div class:list={['ss-split', { 'ss-split--flip': flip, 'ss-split--mosaic': s.imgs.length > 1 }]}>
         <div class="ss-split__media">
-          {s.imgs.length > 1
-            ? s.imgs.slice(0, 4).map((src) => <div class="media"><img src={src} alt="" loading="lazy" /></div>)
-            : <div class="media"><img src={s.imgs[0]} alt="" loading="lazy" /></div>}
+          {isMp4(s.video)
+            ? <div class="media ss-split__video"><video src={s.video} poster={s.imgs[0]} controls playsinline preload="metadata"></video></div>
+            : s.imgs.length > 1
+              ? s.imgs.slice(0, 4).map((src) => <div class="media"><img src={src} alt="" loading="lazy" /></div>)
+              : <div class="media"><img src={s.imgs[0]} alt="" loading="lazy" /></div>}
         </div>
         <div class="ss-split__text">
           {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
@@ -120,7 +144,6 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
         {g.items.map((it, i) => {
           const body = (
             <>
-              <span class="ss-card__n">{it.eyebrow && /^\d+$/.test(it.eyebrow) ? it.eyebrow : pad(i)}</span>
               {it.eyebrow && !/^\d+$/.test(it.eyebrow) && <p class="ss-card__kicker">{it.eyebrow}</p>}
               {it.title && <h3>{it.title}</h3>}
               {it.html && <div class="ss-rich" set:html={it.html} />}
@@ -158,7 +181,6 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
           <li class:list={['ss-step', { 'ss-step--flip': i % 2 === 1 }]}>
             <div class="media"><img src={it.img} alt="" loading="lazy" /></div>
             <div>
-              <span class="ss-card__n">{pad(i)}</span>
               {it.eyebrow && <p class="eyebrow ss-eyebrow">{it.eyebrow}</p>}
               {it.title && <h3 class="ss-step__title">{it.title}</h3>}
               {it.html && <div class="ss-rich" set:html={it.html} />}
@@ -180,14 +202,18 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
                 <div class="ss-person__body">
                   <h3>{it.title}</h3>
                   {[it.eyebrow, ...(it.meta ?? [])].filter(Boolean).map((m) => <p class="ss-person__meta">{m}</p>)}
-                  {it.html && !it.acc && <div class="ss-rich ss-person__text" set:html={it.html} />}
-                  {it.acc?.map((a) => (
+                  {/* Registro e cargo sempre à vista; o currículo abre no "Ver currículo" */}
+                  {!it.href && (it.acc?.length || plainLen(it.html)) ? (
                     <details class="ss-person__cv">
-                      <summary>{a.title} <Icon name="chevron-down" size={14} /></summary>
-                      <div class="ss-rich" set:html={a.html} />
+                      <summary>Ver currículo <Icon name="chevron-down" size={14} /></summary>
+                      {it.html && <div class="ss-rich ss-person__text" set:html={it.html} />}
+                      {it.acc?.map((a) => (<>
+                        {it.acc!.length > 1 && <p class="ss-person__cvtitle">{a.title}</p>}
+                        <div class="ss-rich ss-person__text" set:html={a.html} />
+                      </>))}
                     </details>
-                  ))}
-                  {it.href && <span class="link-more">{it.cta || 'Conheça o especialista'} <Icon name="arrow" size={14} /></span>}
+                  ) : null}
+                  {it.href && <span class="link-more">Ver currículo <Icon name="arrow" size={14} /></span>}
                 </div>
               </>
             );
@@ -226,7 +252,6 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
             <article class="ss-ncard">
               {it.img && <div class="media"><img src={it.img} alt="" loading="lazy" /></div>}
               <div>
-                <span class="ss-card__n">{pad(i)}.</span>
                 {it.title && <h3>{it.title}</h3>}
                 {it.html && <div class="ss-rich" set:html={it.html} />}
                 {it.href && <a class="link-more" href={it.href} {...ext(it.href)}>{it.cta || 'Saiba mais'} <Icon name="arrow" size={14} /></a>}
@@ -256,21 +281,31 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
     )}
 
     {variant === 'faq' && (
-      <div class="ss-faq">
-        <div class="ss-faq__head">
-          {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
-          {s.title && <h2 class="ss-title">{s.title}</h2>}
-          {s.html && <div class="ss-rich" set:html={s.html} />}
-          {s.imgs[0] && <div class="media ss-faq__img"><img src={s.imgs[0]} alt="" loading="lazy" /></div>}
+      <div class:list={['ss-faq', { 'ss-faq--media': !!s.imgs[0] }]}>
+        <div class="ss-faq__main">
+          <div class="ss-faq__head">
+            {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
+            {s.title && <h2 class="ss-title">{s.title}</h2>}
+            {s.html && <div class="ss-rich" set:html={s.html} />}
+            {s.buttons.length > 0 && <div class="ss-btns">{s.buttons.map((b) => <a class="ss-btn" href={b.href} {...ext(b.href)}>{b.text} <Icon name="arrow" size={16} /></a>)}</div>}
+          </div>
+          <div class:list={['ss-acc-groups', { 'ss-acc-groups--two': accGroups.length > 1 }]}>
+            {accGroups.map((g) => (
+              <div>
+                {g.label && <h3 class="ss-sub">{g.label}</h3>}
+                <div class="ss-acc">
+                  {g.items.map((a) => (
+                    <details class="ss-acc__item">
+                      <summary><span>{a.title}</span><span class="ss-acc__icon" aria-hidden="true"></span></summary>
+                      <div class="ss-acc__body ss-rich" set:html={a.html} />
+                    </details>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
-        <div class="ss-acc">
-          {s.acc.map((a) => (
-            <details class="ss-acc__item">
-              <summary><span>{a.title}</span><span class="ss-acc__icon" aria-hidden="true"></span></summary>
-              <div class="ss-acc__body ss-rich" set:html={a.html} />
-            </details>
-          ))}
-        </div>
+        {s.imgs[0] && <div class="media ss-faq__img"><img src={s.imgs[0]} alt="" loading="lazy" /></div>}
       </div>
     )}
 
@@ -297,7 +332,7 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
     )}
 
     {variant === 'contact' && (
-      <div class:list={['ss-contact', { 'ss-contact--solo': !s.title && !s.eyebrow && !s.html && !s.items.length && !s.buttons.length }]}>
+      <div class:list={['ss-contact', { 'ss-contact--solo': !s.title && !s.eyebrow && !s.html && !s.items.length && !s.buttons.length, 'ss-contact--rd': !!s.rdForm }]}>
         <div class="ss-contact__text">
           {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
           {s.title && <h2 class="ss-title">{s.title}</h2>}
@@ -308,8 +343,18 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
             </dl>
           )}
           {s.buttons.length > 0 && <div class="ss-btns">{s.buttons.map((b) => <a class="ss-btn" href={b.href} {...ext(b.href)}>{b.text} <Icon name="arrow" size={16} /></a>)}</div>}
+          {s.rdForm && s.map && <div class="ss-map"><iframe src={s.map} title="Mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>}
         </div>
         <div class="ss-contact__side">
+          {s.rdForm && (
+            <div class="ss-rd">
+              <div role="main" id={s.rdForm.id}></div>
+              <script is:inline src="https://d335luupugsy2.cloudfront.net/js/rdstation-forms/stable/rdstation-forms.min.js"></script>
+              <script is:inline define:vars={{ rd: s.rdForm }}>
+                (function load() { if (window.RDStationForms) new RDStationForms(rd.id, rd.ua).createForm(); else setTimeout(load, 200); })();
+              </script>
+            </div>
+          )}
           {s.form && (
             <form class="ss-form" data-site-form>
               {s.form.fields.map((f, i) => (
@@ -325,17 +370,17 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
               <button class="ss-btn" type="submit">{s.form.btn} <Icon name="arrow" size={16} /></button>
             </form>
           )}
-          {s.map && <div class="ss-map"><iframe src={s.map} title="Mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>}
+          {s.map && !s.rdForm && <div class="ss-map"><iframe src={s.map} title="Mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>}
         </div>
       </div>
     )}
 
-    {s.video && variant !== 'contact' && (
+    {s.video && variant !== 'contact' && !(variant === 'split' && isMp4(s.video)) && (
       <div class="ss-video"><iframe src={s.video.replace(/watch\?v=|youtu\.be\//, 'embed/')} title="Vídeo" loading="lazy" allowfullscreen></iframe></div>
     )}
 
     {/* Botões da seção ficam embaixo, centralizados no fluxo do conteúdo */}
-    {!['split', 'cta', 'contact', 'timeline'].includes(variant) && s.buttons.length > 0 && (
+    {!['split', 'cta', 'contact', 'timeline', 'faq'].includes(variant) && s.buttons.length > 0 && (
       <div class="ss-btns ss-btns--foot">{s.buttons.map((b) => <a class={dark ? 'ss-pill' : 'ss-btn'} href={b.href} {...ext(b.href)}>{b.text} <Icon name="arrow" size={16} /></a>)}</div>
     )}
   </div>

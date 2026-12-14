@@ -36,7 +36,7 @@ const treatment = profile || contact ? null : toTreatment(site, page);
 const mainCta = site.menu.cta ? { text: site.menu.cta.text, href: site.menu.cta.href } : { text: 'Agende sua consulta', href: '#contato' };
 const team = profile || isTeamPath(page.path) ? teamOf(site) : [];
 const teamPage = site.pages.find((pg) => isTeamPath(pg.path));
-const mosaic = isTeamPath(page.path) && !hero.imgs.length ? team.filter((t) => t.img).slice(0, 3) : [];
+const mosaic = isTeamPath(page.path) && site.slug !== 'enne-clinic' && !hero.imgs.length ? team.filter((t) => t.img).slice(0, 3) : [];
 if (isTeamPath(page.path)) {
   const key = (t = '') => t.toLowerCase().replace(/^(dr|dra)\.?\s*/, '').trim();
   for (const s of sections) {
@@ -44,6 +44,21 @@ if (isTeamPath(page.path)) {
     const who = !s.imgs.length && !s.items.length && team.find((t) => t.img && s.title && key(t.title) === key(s.title));
     if (who) s.imgs = [who.img!];
   }
+}
+// Lista de perguntas/tratamentos sem cabeçalho: a coluna da esquerda leva o nome da página e o botão de agendamento
+for (const s of sections) {
+  if (!s.acc.length || s.eyebrow || s.title || s.html || s.imgs.length) continue;
+  s.eyebrow = hero.title;
+  s.title = hero.title && /^\p{L}+s$/u.test(hero.title.trim()) ? `Conheça cada ${hero.title.trim().toLowerCase().replace(/s$/, '')}` : undefined;
+  s.html = '<p>Toque em cada item para ver os detalhes.</p>';
+  if (!s.buttons.length) s.buttons = [mainCta];
+}
+// Artigos do blog: a seção diz de onde vêm e leva para o Blog da marca
+for (const s of sections) {
+  if (s.kind !== 'posts') continue;
+  if (!s.title) { s.eyebrow ??= 'Blog'; s.title = 'Últimas publicações do Blog'; }
+  s.items = s.items.map((it) => ({ ...it, meta: ['Blog', ...(it.meta ?? []).filter((m) => m !== 'Blog')] }));
+  if (!s.buttons.some((b) => b.href === site.blog)) s.buttons.push({ text: 'Ver todos os artigos no Blog', href: site.blog });
 }
 const heroImg = hero.imgs[0] ?? hero.bg;
 // Banner pronto (arte com texto, como o do IFE): aparece inteiro

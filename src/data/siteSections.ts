@@ -29,7 +29,7 @@ export interface Sec {
   buttons: Link[];
   items: Item[];
   kind?: ItemKind;
-  acc: { title: string; html: string }[];
+  acc: { title: string; html: string; group?: string }[];
   stats: { prefix: string; value: string; suffix: string; title: string }[];
   reviews: { name: string; text: string }[];
   form?: Extract<Block, { t: 'form' }>;
@@ -39,6 +39,8 @@ export interface Sec {
   timeline?: boolean;
   map?: string;
   video?: string;
+  /** Formulário da RD Station usado no site original */
+  rdForm?: { id: string; ua: string };
 }
 
 const isBox = (n: Node): n is Box => 'k' in n;
@@ -100,7 +102,44 @@ const itemFrom = (blocks: Block[], href?: string | null, img?: string | null): I
     } else if (b.t === 'acc') it.acc = b.items;
   }
   // "1_", "01." etc. viram o número do card
-  if (it.eyebrow && /^\d+[_.]?$/.test(it.eyebrow.trim())) it.eyebrow = it.eyebrow.replace(/[_.]/g, '').padStart(2, '0');
+  // "1_", "01." etc.: a numeração do site antigo sai (revisão: cards sem número)
+  if (it.eyebrow && /^\d+[_.]?$/.test(it.eyebrow.trim())) it.eyebrow = undefined;
+  // Equipe: "Nome | CRM" e textos soltos viram registro e cargo em linhas próprias; formação em lista
+  // Currículo em acordeão (IFE): a primeira linha "Cargo – CRM 123" sai do texto e fica sempre visível
+  if (it.acc?.length) {
+    const first = it.acc[0];
+    const m = first.html.match(/^\s*<p><strong>([^<]*)<\/strong><\/p>/);
+    if (m && /\b(CR[A-Z]{1,4}|COREN)\b/.test(m[1])) {
+      const parts = m[1].split(/\s+[–—-]\s+/).map((x) => x.trim()).filter(Boolean);
+      const reg = parts.filter((x) => /\b(CR[A-Z]{1,4}|COREN)\b/.test(x));
+      const role = parts.filter((x) => !reg.includes(x));
+      it.meta!.push(...reg, ...role);
+      it.acc = [{ ...first, html: first.html.slice(m[0].length) }, ...it.acc.slice(1)];
+    }
+  }
+  const person = /^(Dr|Dra)\.?\s/.test(it.title ?? '') || !!it.acc?.length || html.some((h) => /^<p><strong>(CR[A-Z]{1,4}|COREN)\b/.test(h));
+  if (person) {
+    if (it.title?.includes('|')) {
+      const [name, ...rest] = it.title.split('|').map((x) => x.trim());
+      it.title = name;
+      it.meta!.push(...rest.filter(Boolean));
+    }
+    const out: string[] = [];
+    const course = /^(Graduação|Gradua|Mestrado|Doutorado|MBA|Especializa|Pós|Residência|Formação)/i;
+    for (const h of html) {
+      const reg = h.match(/^<p><strong>((?:CR[A-Z]{1,4}|COREN)\b[^<]*)<\/strong><\/p>$/);
+      if (reg) { it.meta!.push(reg[1].trim()); continue; }
+      const role = h.match(/^<p><strong>([^<]{1,60})<\/strong><\/p>$/);
+      if (role && !out.length) { if (!it.meta!.includes(role[1].trim())) it.meta!.push(role[1].trim()); continue; }
+      if (/</.test(h)) { out.push(h); continue; }
+      const t = h.trim();
+      if (!t) continue;
+      if (course.test(t)) out.push(`<ul><li>${t}</li></ul>`);
+      else if (t.length < 80 && !out.length) it.meta!.push(t);
+      else out.push(`<p>${t}</p>`);
+    }
+    html.splice(0, html.length, ...out);
+  }
   it.html = html.join('');
   return it;
 };
@@ -129,9 +168,9 @@ export const toSection = (root: Box): Sec => {
     switch (n.t) {
       case 'h':
         // Título que aparece depois de uma lista é o nome do próximo grupo, não o título da seção
-        if (n.eyebrow && !s.title && !s.eyebrow && !s.items.length) s.eyebrow = n.text;
-        else if (!s.title && !s.items.length) s.title = n.text;
-        else html.push(`<h3>${esc(n.text)}</h3>`);
+        if (n.eyebrow && !s.title && !s.eyebrow && !s.items.length) s.eyebrow = n.text.replace(/\s*:\s*$/, '');
+        else if (!s.title && !s.items.length) s.title = n.text.replace(/\s*:\s*$/, '');
+        else html.push(`<h3>${esc(n.text.replace(/\s*:\s*$/, ''))}</h3>`);
         break;
       case 'text': html.push(n.html); break;
       case 'list': html.push(listHtml(n)); break;
@@ -140,7 +179,14 @@ export const toSection = (root: Box): Sec => {
       case 'btn': if (!s.buttons.some((b) => b.href === n.href)) s.buttons.push({ text: label(n.text), href: n.href }); break;
       case 'box': addItems([itemFrom([n])]); break;
       case 'counter': s.stats.push(n); break;
-      case 'acc': s.acc.push(...n.items); break;
+      case 'acc': {
+        // Subtítulo logo antes do acordeão vira o nome do grupo ("Investigação feminina")
+        const m = html[html.length - 1]?.match(/^<h3>([\s\S]*)<\/h3>$/);
+        if (m) html.pop();
+        s.acc.push(...n.items.map((a) => ({ ...a, group: m ? m[1].replace(/&amp;/g, '&') : undefined })));
+        break;
+      }
+      case 'rdform': s.rdForm = { id: n.id, ua: n.ua }; break;
       case 'reviews': s.reviews.push(...n.items); break;
       case 'form': s.form = n; break;
       case 'map': s.map = n.src; break;
@@ -219,7 +265,7 @@ export const toSection = (root: Box): Sec => {
   return s;
 };
 
-const hasBody = (s: Sec) => s.items.length || s.acc.length || s.stats.length || s.reviews.length || s.form || s.map || s.video;
+const hasBody = (s: Sec) => s.items.length || s.acc.length || s.stats.length || s.reviews.length || s.form || s.map || s.video || s.rdForm;
 const onlyButtons = (s: Sec) => !s.title && !s.eyebrow && !s.html && !s.imgs.length && !hasBody(s) && s.buttons.length;
 
 /**
@@ -241,7 +287,7 @@ export const toSections = (roots: Box[]): Sec[] => {
         if (s.html) cur.html += s.html;
         cur.items.push(...s.items); cur.kind ??= s.kind; cur.timeline ||= s.timeline;
         cur.acc.push(...s.acc); cur.stats.push(...s.stats); cur.reviews.push(...s.reviews);
-        cur.form ??= s.form; cur.map ??= s.map; cur.video ??= s.video;
+        cur.form ??= s.form; cur.rdForm ??= s.rdForm; cur.map ??= s.map; cur.video ??= s.video;
         cur.buttons.push(...s.buttons);
         continue;
       }
