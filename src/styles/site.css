@@ -65,7 +65,7 @@
 .ss-eyebrow::before { background: var(--accent); }
 .ss--dark .ss-eyebrow { color: var(--eyebrow); }
 .ss--dark .ss-eyebrow::before { background: currentColor; }
-.ss-title { margin-top: 18px; font-weight: 300; font-size: 40px; line-height: 46px; color: var(--deep); letter-spacing: -.045em; }
+.ss-title { margin-top: 18px; font-weight: 300; font-size: 40px; line-height: 46px; color: var(--deep); letter-spacing: -.045em; white-space: pre-line; }
 .ss-title:first-child { margin-top: 0; }
 .ss--dark .ss-title { color: #fff; }
 
@@ -650,7 +650,8 @@ a.ss-tile:hover h3 { color: var(--accent); }
 .ss-person__meta:first-of-type { color: var(--accent); font-weight: 500; }
 .ss-contact--rd .ss-contact__text .ss-map { margin-top: 32px; height: 360px; }
 /* Foto horizontal ao lado das perguntas: inteira, sem cortar o assunto */
-.ss-faq--media .ss-faq__img.is-wide { height: auto; min-height: 0; aspect-ratio: auto; align-self: start; }
+/* centralizada na altura do texto e da lista, para não sobrar um vão embaixo */
+.ss-faq--media .ss-faq__img.is-wide { height: auto; min-height: 0; aspect-ratio: auto; align-self: center; position: static; }
 .ss-faq--media .ss-faq__img.is-wide img { height: auto; }
 /* Abrir o currículo de um não estica os outros cards da linha */
 .ss-team:not(.ss-rail) .ss-team__track { align-items: flex-start; }
