@@ -649,10 +649,9 @@ a.ss-tile:hover h3 { color: var(--accent); }
 .ss-person__cvtitle { margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--deep); }
 .ss-person__meta:first-of-type { color: var(--accent); font-weight: 500; }
 .ss-contact--rd .ss-contact__text .ss-map { margin-top: 32px; height: 360px; }
-/* Foto horizontal ao lado das perguntas: inteira, sem cortar o assunto */
-/* centralizada na altura do texto e da lista, para não sobrar um vão embaixo */
-.ss-faq--media .ss-faq__img.is-wide { height: auto; min-height: 0; aspect-ratio: auto; align-self: center; position: static; }
-.ss-faq--media .ss-faq__img.is-wide img { height: auto; }
+/* Foto ao lado das perguntas ocupa a altura do bloco, mesmo quando é deitada (corta as laterais).
+   Onde o assunto não está no centro da foto, o ponto de foco vai aqui. */
+.ss-faq__img img[src*="diagnosticos-baby"] { object-position: 12% center; }
 /* Abrir o currículo de um não estica os outros cards da linha */
 .ss-team:not(.ss-rail) .ss-team__track { align-items: flex-start; }
 .ss-team .ss-person__cv { margin-top: 6px; }

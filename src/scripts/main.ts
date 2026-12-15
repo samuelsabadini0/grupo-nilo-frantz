@@ -200,9 +200,6 @@ const focusImages = () => {
         const r = Math.min(Math.max(img.naturalWidth / img.naturalHeight, 0.8), 4 / 3);
         frame.style.aspectRatio = String(r);
       }
-      // Foto ao lado das perguntas: foto deitada não é esticada na altura do bloco (cortaria o assunto)
-      const side = img.closest<HTMLElement>('.ss-faq--media .ss-faq__img');
-      if (side) side.classList.toggle('is-wide', img.naturalWidth / img.naturalHeight > 1.1);
       const box = img.getBoundingClientRect();
       if (!box.width || !box.height) return;
       const imgRatio = img.naturalHeight / img.naturalWidth;
