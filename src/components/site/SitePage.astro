@@ -12,12 +12,13 @@ import { siteHref, type SiteData, type SitePage, type Box, type Block, type Node
 import { toSection, toSections } from '../../data/siteSections';
 import { isProfilePath, isTeamPath, toProfile, teamOf } from '../../data/siteProfiles';
 import { toTreatment } from '../../data/siteTreatments';
-import { isContactPath, toContact } from '../../data/siteContact';
+import { isContactPath, readUnits, toContact } from '../../data/siteContact';
 import '../../styles/site.css';
 
 interface Props { site: SiteData; page: SitePage }
 const { site, page } = Astro.props;
 const brand = brands[site.brand];
+const flat = (n: Node): Block[] => ('k' in n ? n.kids.flatMap(flat) : [n]);
 const ext = (h?: string | null) => (h && /^https?:/.test(h) ? { target: '_blank', rel: 'noopener' } : {});
 // Âncoras do one page (IFE, Lab) só funcionam na home: nas outras páginas apontam para a home
 const fixAnchor = (h: string) => (h.startsWith('#') && h.length > 1 && page.path !== siteHref(site.slug) ? siteHref(site.slug) + h : h);
@@ -67,8 +68,17 @@ const bannerOnly = !!heroImg && !hero.title && !hero.html;
 let splits = 0;
 const flips = sections.map((s) => (s.imgs.length && !s.items.length && !s.acc.length && !s.reviews.length && !s.stats.length && !s.form && !s.map ? splits++ % 2 === 1 : false));
 
+// Topo com vídeo (IFE) no lugar de foto
+const heroVideo = hero.video && !hero.title ? hero.video : undefined;
+// Página de unidade: endereço, horário e contato do topo viram linhas com ícone
+const heroBlocks = flat(page.sections[0]);
+const unit = heroBlocks.some((b) => b.t === 'list' && /^endere/i.test(b.items[0]?.text ?? '')) ? readUnits(heroBlocks.filter((b) => b.t !== 'h'), hero.title)[0] : undefined;
+const digits = (t: string) => t.replace(/\D/g, '');
+// Telefone que no site atual abre o WhatsApp continua abrindo
+const phoneHref = (p: string) => hero.html.match(/https:\/\/wa\.me\/\d+/g)?.find((u) => u.endsWith(digits(p))) ?? `tel:+55${digits(p)}`;
+const heroHtml = unit ? hero.html.slice(0, hero.html.search(/<ul><li>Endere/i)) : hero.html;
+
 // Rodapé: colunas de links e textos do rodapé original; blocos de chamada/newsletter viram seção
-const flat = (n: Node): Block[] => ('k' in n ? n.kids.flatMap(flat) : [n]);
 const footerBlocks = (site.footer ?? []).map((b) => ({ box: b, blocks: flat(b) }));
 let footCopy = '';
 let footLogoOnly: string | undefined;
@@ -159,6 +169,16 @@ copyright ||= footCopy || `© ${new Date().getFullYear()} ${site.name}`;
       <Contact c={contact} cta={mainCta} />
     ) : treatment ? (
       <Treatment t={treatment} cta={mainCta} />
+    ) : heroVideo ? (
+      <section class="sx-banner sx-banner--video" id={hero.id}>
+        <div class="wrap">
+          <h1 class="sr-only">{site.name}</h1>
+          <div class="sx-video" data-hero-video>
+            <video src={heroVideo} poster={hero.poster} playsinline preload="none"></video>
+            <button type="button" data-hero-play><span><Icon name="play" size={26} /></span>Assista ao vídeo</button>
+          </div>
+        </div>
+      </section>
     ) : bannerOnly ? (
       <section class="sx-banner" id={hero.id}>
         <div class="wrap"><img src={heroImg} alt="" fetchpriority="high" /></div>
@@ -175,7 +195,15 @@ copyright ||= footCopy || `© ${new Date().getFullYear()} ${site.name}`;
           <div class="sx-hero__text">
             {hero.eyebrow && <p class="eyebrow sx-hero__eyebrow">{hero.eyebrow}</p>}
             {hero.title && <h1>{hero.title}</h1>}
-            {hero.html && <div class="sx-hero__lead ss-rich" set:html={hero.html} />}
+            {heroHtml && <div class="sx-hero__lead ss-rich" set:html={heroHtml} />}
+            {unit && (
+              <dl class="sx-unit">
+                <div><dt><Icon name="pin" size={20} />Endereço</dt><dd>{unit.address.map((l) => <span>{l}</span>)}</dd></div>
+                {unit.hours.length > 0 && <div><dt><Icon name="clock" size={20} />Horário</dt><dd>{unit.hours.map((l) => <span>{l}</span>)}</dd></div>}
+                {unit.phones.length > 0 && <div><dt><Icon name="phone" size={20} />Telefone</dt><dd>{unit.phones.map((l) => <a href={phoneHref(l)} {...ext(phoneHref(l))}>{l}</a>)}</dd></div>}
+                {unit.emails.length > 0 && <div><dt><Icon name="mail" size={20} />E-mail</dt><dd>{unit.emails.map((l) => <a href={`mailto:${l}`}>{l.split('@')[0]}@<wbr />{l.split('@')[1]}</a>)}</dd></div>}
+              </dl>
+            )}
             {hero.buttons.length > 0 && (
               <div class="sx-hero__ctas">
                 {hero.buttons.map((b) => <a class="ss-pill" href={fixAnchor(b.href)} {...ext(b.href)}>{b.text} <Icon name="arrow" size={18} /></a>)}

@@ -102,6 +102,17 @@ $$('[data-slider]').forEach((root) => {
   dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
 });
 
+// Vídeo no topo da página (IFE): capa com botão; ao tocar, entram os controles do navegador
+$$('[data-hero-video]').forEach((root) => {
+  const video = root.querySelector('video')!;
+  root.querySelector('[data-hero-play]')?.addEventListener('click', (e) => {
+    (e.currentTarget as HTMLElement).remove();
+    video.controls = true;
+    video.play();
+    video.focus();
+  });
+});
+
 // Vídeo institucional
 const dialog = document.querySelector<HTMLDialogElement>('[data-video-dialog]');
 if (dialog) {

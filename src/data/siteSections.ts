@@ -39,6 +39,12 @@ export interface Sec {
   timeline?: boolean;
   map?: string;
   video?: string;
+  poster?: string;
+  /** Fotos da clínica em faixa */
+  strip?: string[];
+  logos?: Extract<Block, { t: 'logos' }>;
+  /** Painel escuro, texto com frase em destaque e destaques curtos */
+  purpose?: { panel: string; text: string; quote?: string; points: string[] };
   /** Formulário da RD Station usado no site original */
   rdForm?: { id: string; ua: string };
 }
@@ -175,7 +181,8 @@ export const toSection = (root: Box): Sec => {
       case 'text': html.push(n.html); break;
       case 'list': html.push(listHtml(n)); break;
       case 'img': s.imgs.push(n.src); break;
-      case 'gallery': s.imgs.push(...n.imgs); break;
+      case 'gallery': if (n.strip) s.strip = n.imgs; else s.imgs.push(...n.imgs); break;
+      case 'logos': s.logos = n; break;
       case 'btn': if (!s.buttons.some((b) => b.href === n.href)) s.buttons.push({ text: label(n.text), href: n.href }); break;
       case 'box': addItems([itemFrom([n])]); break;
       case 'counter': s.stats.push(n); break;
@@ -190,7 +197,7 @@ export const toSection = (root: Box): Sec => {
       case 'reviews': s.reviews.push(...n.items); break;
       case 'form': s.form = n; break;
       case 'map': s.map = n.src; break;
-      case 'video': s.video = n.url; break;
+      case 'video': s.video = n.url; s.poster = n.poster; break;
       case 'loop': {
         const cards = n.cards.map((c) => itemFrom(c.blocks, c.href, c.img));
         const people = n.cards.some((c) => c.blocks.some((b) => b.t === 'list')) || cards.every((c) => isPerson(c));
@@ -205,6 +212,14 @@ export const toSection = (root: Box): Sec => {
       case 'tabs': n.panes.forEach((p, i) => { if (n.titles[i]) html.push(`<h3>${esc(n.titles[i])}</h3>`); visit(p); }); break;
     }
   };
+  if (root.layout === 'purpose') {
+    const [panel, text, points] = root.kids.map(flat);
+    const hs = panel.filter((b) => b.t === 'h');
+    const body = (bl: Block[]) => bl.map((b) => (b.t === 'text' ? b.html : '')).join('');
+    s.eyebrow = hs[0]?.text; s.title = hs[1]?.text; s.tone = 'light';
+    s.purpose = { panel: body(panel), text: body(text), quote: text.find((b) => b.t === 'h')?.text, points: points.flatMap((b) => (b.t === 'h' ? [b.text] : [])) };
+    return s;
+  }
   visit(root);
   // Título curto (o nome da marca, ex.: "ENNE Lab") seguido de subtítulo: o nome vira rótulo e o subtítulo, o título
   if (s.title && /^(ENNE|Nilo Frantz|IFE|Instituto)/i.test(s.title) && s.title.length <= 24 && !s.eyebrow && /^<h3>/.test(html[0] ?? '')) {
@@ -265,7 +280,7 @@ export const toSection = (root: Box): Sec => {
   return s;
 };
 
-const hasBody = (s: Sec) => s.items.length || s.acc.length || s.stats.length || s.reviews.length || s.form || s.map || s.video || s.rdForm;
+const hasBody = (s: Sec) => s.items.length || s.acc.length || s.stats.length || s.reviews.length || s.form || s.map || s.video || s.rdForm || s.strip || s.logos || s.purpose;
 const onlyButtons = (s: Sec) => !s.title && !s.eyebrow && !s.html && !s.imgs.length && !hasBody(s) && s.buttons.length;
 
 /**

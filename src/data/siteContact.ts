@@ -4,7 +4,7 @@ import type { Block, Node, SiteData, SitePage } from './sitePages';
 import { toSections } from './siteSections';
 
 const flat = (n: Node): Block[] => ('k' in n ? n.kids.flatMap(flat) : n.t === 'carousel' ? n.slides.flatMap(flat) : [n]);
-const plain = (h = '') => h.replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '').replace(/[ \t]+/g, ' ').trim();
+const plain = (h = '') => h.replace(/<br\s*\/?>|<\/p>/g, '\n').replace(/<[^>]+>/g, '').replace(/[ \t]+/g, ' ').trim();
 const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\(.*?\)/g, '').trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 export interface Unit {
@@ -28,7 +28,7 @@ export interface Contact {
 }
 
 /** Lê blocos "Nome / Endereço / Horário de Funcionamento / Contato" em sequência */
-const readUnits = (blocks: Block[], nameFrom?: string): Unit[] => {
+export const readUnits = (blocks: Block[], nameFrom?: string): Unit[] => {
   const units: Unit[] = [];
   let cur: Unit | null = null;
   let field: 'address' | 'hours' | 'contact' | null = null;

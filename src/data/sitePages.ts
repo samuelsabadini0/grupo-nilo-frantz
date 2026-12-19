@@ -19,8 +19,9 @@ export type Block =
   | { t: 'box'; title: string; html: string; img?: string | null; href?: string | null; btn?: string | null; icon?: boolean }
   | { t: 'counter'; prefix: string; value: string; suffix: string; title: string }
   | { t: 'acc'; items: { title: string; html: string }[] }
-  | { t: 'video'; url: string }
-  | { t: 'gallery'; imgs: string[] }
+  | { t: 'video'; url: string; poster?: string }
+  | { t: 'gallery'; imgs: string[]; /** Faixa de fotos da clínica, sem texto */ strip?: boolean }
+  | { t: 'logos'; label?: string; items: { src: string; alt: string }[] }
   | { t: 'reviews'; items: { name: string; text: string }[] }
   | { t: 'form'; fields: { label: string; kind: string; ph: string; opts: string[] }[]; btn: string }
   | { t: 'map'; src: string }
@@ -39,6 +40,8 @@ export interface Box {
   w?: string | null;
   bg?: string;
   tone?: 'dark' | 'tint' | 'white';
+  /** Painel escuro + texto com frase em destaque + destaques curtos ("Nosso propósito") */
+  layout?: 'purpose';
   kids: Node[];
 }
 export type Node = Box | Block;

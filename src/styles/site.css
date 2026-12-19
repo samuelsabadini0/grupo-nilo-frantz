@@ -655,3 +655,77 @@ a.ss-tile:hover h3 { color: var(--accent); }
 /* Abrir o currículo de um não estica os outros cards da linha */
 .ss-team:not(.ss-rail) .ss-team__track { align-items: flex-start; }
 .ss-team .ss-person__cv { margin-top: 6px; }
+
+/* ---------- Revisão 15/12 ---------- */
+/* Texto do topo sobre fundo escuro: título, negrito e links sempre claros (ganha do .ss-rich) */
+.sx-hero .sx-hero__lead h3, .sx-hero .sx-hero__lead strong, .sx-hero .sx-hero__lead b { color: #fff; }
+.sx-hero .sx-hero__lead a { color: #fff; }
+/* Unidade: endereço, horário e contato em duas colunas alinhadas, com ícone */
+.sx-unit { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; margin: 36px 0 0; }
+.sx-unit > div { padding: 20px 0; border-top: 1px solid rgba(255, 255, 255, .2); min-width: 0; }
+.sx-unit dt { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--eyebrow); }
+.sx-unit dd { display: grid; gap: 2px; margin: 8px 0 0; font-size: 16px; line-height: 1.5; color: #fff; }
+.sx-unit a { color: #fff; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .4); text-underline-offset: 4px; transition: text-decoration-color .2s; }
+.sx-unit a[href^="mailto:"] { font-size: 15px; letter-spacing: -.01em; }
+.sx-unit a:hover { text-decoration-color: #fff; }
+/* Faixa de fotos da clínica */
+.ss--strip { padding-top: 72px; }
+.ss-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.ss-strip .media { aspect-ratio: 4 / 5; }
+.ss-strip img { width: 100%; height: 100%; object-fit: cover; }
+.sx-hero h1 { text-wrap: balance; }
+/* Equipe: grupo com subtítulo alinha à esquerda com ele; cinco pessoas cabem em uma linha */
+.ss-sub + .ss-team:not(.ss-rail) .ss-team__track { justify-content: flex-start; }
+@media (min-width: 1181px) { .ss-team--five:not(.ss-rail) .ss-team__track { --c: 5; } }
+/* Nosso propósito: painel escuro à esquerda, texto com a frase em destaque e quatro destaques embaixo */
+.ss-purpose { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.ss-purpose__panel { padding: 64px 56px; border-radius: 4px; background: var(--deep); color: rgba(255, 255, 255, .86); }
+.ss-purpose__panel .ss-eyebrow { color: var(--eyebrow); }
+.ss-purpose__panel .ss-eyebrow::before { background: currentColor; }
+.ss-purpose__panel .ss-title { color: #fff; }
+.ss-purpose__panel .ss-rich { margin-top: 28px; }
+.ss-purpose__text { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding: 64px 56px; border-radius: 4px; background: var(--soft); }
+.ss-purpose__quote { padding-top: 28px; border-top: 1px solid var(--line); font-weight: 300; font-size: 26px; line-height: 1.3; letter-spacing: -.03em; color: var(--accent); }
+.ss-purpose__points { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.ss-purpose__points li { display: flex; align-items: center; gap: 16px; padding: 24px; border: 1px solid var(--line); border-radius: 4px; font-weight: 500; font-size: 15px; line-height: 1.4; color: var(--deep); }
+.ss-purpose__points svg { flex: none; color: var(--accent); stroke-width: 1.6; }
+/* Logos dos convênios */
+.ss-logos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.ss-logos li { display: grid; place-items: center; height: 132px; padding: 24px; border-radius: 4px; background: #fff; }
+.ss-logos img { max-width: 100%; max-height: 56px; width: auto; height: auto; object-fit: contain; }
+.ss-contact__logos { margin-top: 36px; }
+.ss-contact__logos > p { margin-bottom: 14px; font-size: 14px; color: var(--deep); }
+.ss-logos--small { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ss-logos--small li { height: 72px; padding: 14px; border: 1px solid var(--line); }
+.ss-logos--small img { max-height: 32px; }
+.ss-contact .ss-contact__map { grid-column: 1 / -1; height: 440px; }
+/* Vídeo no topo */
+.sx-video { position: relative; aspect-ratio: 16 / 9; border-radius: 4px 4px 0 0; overflow: hidden; background: #000; }
+.sx-video video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.sx-video button { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 18px; padding: 36px; color: #fff; font-weight: 500; font-size: 18px; line-height: 64px; cursor: pointer; background: linear-gradient(0deg, color-mix(in srgb, var(--deep) 70%, transparent), transparent 45%); }
+.sx-video button span { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--accent); transition: transform .3s var(--ease); }
+.sx-video button:hover span { transform: scale(1.08); }
+@media (max-width: 1024px) {
+  .ss-strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(300px, 70vw); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .ss-strip .media { scroll-snap-align: start; }
+  .ss-purpose { grid-template-columns: 1fr; }
+  .ss-purpose__points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ss-logos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .ss--strip { padding-top: 24px; }
+  .sx-unit { grid-template-columns: 1fr; margin-top: 28px; }
+  .sx-unit > div { padding: 16px 0; }
+  .ss-purpose__panel, .ss-purpose__text { padding: 36px 24px; }
+  .ss-purpose__quote { font-size: 22px; }
+  .ss-purpose__points { gap: 10px; }
+  .ss-purpose__points li { flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px; font-size: 14px; }
+  .ss-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .ss-logos li { height: 100px; padding: 18px; }
+  .ss-logos--small { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ss-logos--small li { height: 60px; padding: 10px; }
+  .ss-contact .ss-contact__map { height: 320px; }
+  .sx-video button { padding: 14px; font-size: 14px; line-height: 44px; gap: 12px; }
+  .sx-video button span { width: 44px; height: 44px; }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

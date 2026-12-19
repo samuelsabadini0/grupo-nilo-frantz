@@ -26,9 +26,12 @@ const isMp4 = (u?: string) => !!u && /\.mp4(\?|$)/i.test(u);
 const ext = (h?: string) => (h && /^https?:/.test(h) ? { target: '_blank', rel: 'noopener' } : {});
 const plainLen = (h = '') => h.replace(/<[^>]+>/g, '').trim().length;
 const variant =
-  s.reviews.length ? 'quotes'
+  s.purpose ? 'purpose'
+  : s.strip ? 'strip'
+  : s.reviews.length ? 'quotes'
   : s.stats.length ? 'stats'
   : s.form || s.map || s.rdForm ? 'contact'
+  : s.logos ? 'logos'
   : s.acc.length ? 'faq'
   : s.timeline && s.items.length ? 'timeline'
   : s.items.length ? (s.kind === 'people' ? 'team' : s.kind === 'posts' ? 'posts' : s.kind === 'steps' ? 'steps' : s.kind === 'tiles' ? (s.tone === 'dark' ? 'rail' : 'tiles') : 'cards')
@@ -36,7 +39,7 @@ const variant =
   : s.buttons.length ? 'cta'
   : 'text';
 const dark = (variant === 'cta' && (s.tone === 'dark' || plainLen(s.html) < 360)) || variant === 'rail' || (variant === 'text' && s.tone === 'dark');
-const tint = !dark && (variant === 'faq' || variant === 'stats' || (variant === 'team' && s.tone !== 'light'));
+const tint = !dark && (variant === 'faq' || variant === 'stats' || variant === 'logos' || (variant === 'team' && s.tone !== 'light'));
 // Colunas que fecham as linhas sem sobrar item sozinho (5 → 3+2, 7 → 4+3, 10 → 5+5)
 const cols = (n: number, max = 4) => {
   if (n <= max) return n;
@@ -71,7 +74,7 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
 <section class:list={['ss', `ss--${variant}`, { 'ss--dark': dark, 'ss--tint': tint }]} id={s.id}>
   <div class="wrap reveal">
     {/* Cabeçalho da seção: rótulo + título à esquerda, texto de apoio à direita (como no Grupo) */}
-    {variant !== 'split' && variant !== 'cta' && variant !== 'contact' && variant !== 'faq' && variant !== 'timeline' && (s.title || s.eyebrow || s.html) && (
+    {variant !== 'purpose' && variant !== 'split' && variant !== 'cta' && variant !== 'contact' && variant !== 'faq' && variant !== 'timeline' && (s.title || s.eyebrow || s.html) && (
       <div class="ss-head ss-head--wide">
         <div>
           {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
@@ -84,6 +87,31 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
     {/* Foto da seção quando o conteúdo principal é uma lista (cards, equipe, posts…) */}
     {s.imgs.length > 0 && !['split', 'faq', 'contact', 'cta', 'timeline'].includes(variant) && (
       <div class="media ss-wide"><img src={s.imgs[0]} alt="" loading="lazy" /></div>
+    )}
+
+    {s.purpose && (
+      <div class="ss-purpose">
+        <div class="ss-purpose__panel">
+          {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
+          <h2 class="ss-title">{s.title}</h2>
+          <div class="ss-rich" set:html={s.purpose.panel} />
+        </div>
+        <div class="ss-purpose__text">
+          <div class="ss-rich" set:html={s.purpose.text} />
+          {s.purpose.quote && <p class="ss-purpose__quote">{s.purpose.quote}</p>}
+        </div>
+        <ul class="ss-purpose__points">
+          {s.purpose.points.map((p, i) => <li><Icon name={['search', 'flask', 'check', 'heart'][i] ?? 'check'} size={22} /><span>{p}</span></li>)}
+        </ul>
+      </div>
+    )}
+
+    {s.strip && variant === 'strip' && (
+      <div class="ss-strip">{s.strip.map((src) => <div class="media"><img src={src} alt="" loading="lazy" /></div>)}</div>
+    )}
+
+    {s.logos && variant === 'logos' && (
+      <ul class="ss-logos">{s.logos.items.map((l) => <li><img src={l.src} alt={l.alt} loading="lazy" /></li>)}</ul>
     )}
 
     {variant === 'timeline' && (
@@ -193,7 +221,7 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
 
     {variant === 'team' && groups.map((g) => (<>
       {g.label && <h3 class="ss-sub">{g.label}</h3>}
-      <div class:list={['ss-team', { 'ss-rail': people(g.items) }]} data-rail={people(g.items) ? '' : undefined}>
+      <div class:list={['ss-team', { 'ss-rail': people(g.items), 'ss-team--five': g.items.length === 5 }]} data-rail={people(g.items) ? '' : undefined}>
         <div class="ss-team__track" data-rail-track>
           {g.items.map((it) => {
             const body = (
@@ -343,7 +371,12 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
             </dl>
           )}
           {s.buttons.length > 0 && <div class="ss-btns">{s.buttons.map((b) => <a class="ss-btn" href={b.href} {...ext(b.href)}>{b.text} <Icon name="arrow" size={16} /></a>)}</div>}
-          {s.rdForm && s.map && <div class="ss-map"><iframe src={s.map} title="Mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>}
+          {s.logos && (
+            <div class="ss-contact__logos">
+              {s.logos.label && <p>{s.logos.label}</p>}
+              <ul class="ss-logos ss-logos--small">{s.logos.items.map((l) => <li><img src={l.src} alt={l.alt} loading="lazy" /></li>)}</ul>
+            </div>
+          )}
         </div>
         <div class="ss-contact__side">
           {s.rdForm && (
@@ -372,6 +405,8 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
           )}
           {s.map && !s.rdForm && <div class="ss-map"><iframe src={s.map} title="Mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>}
         </div>
+        {/* Com o formulário da RD ao lado do texto, o mapa fica embaixo, na largura toda */}
+        {s.map && s.rdForm && <div class="ss-map ss-contact__map"><iframe src={s.map} title="Mapa" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>}
       </div>
     )}
 
