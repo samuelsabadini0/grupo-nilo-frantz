@@ -40,8 +40,9 @@ export interface Sec {
   map?: string;
   video?: string;
   poster?: string;
-  /** Fotos da clínica em faixa */
-  strip?: string[];
+  /** Fotos da clínica em mosaico */
+  strip?: { src: string; label?: string }[];
+  icons?: string[];
   logos?: Extract<Block, { t: 'logos' }>;
   /** Painel escuro, texto com frase em destaque e destaques curtos */
   purpose?: { panel: string; text: string; quote?: string; points: string[] };
@@ -153,7 +154,7 @@ const itemFrom = (blocks: Block[], href?: string | null, img?: string | null): I
 export const toSection = (root: Box): Sec => {
   const s: Sec = {
     id: root.id ?? undefined, tone: root.tone === 'dark' ? 'dark' : root.tone === 'tint' ? 'tint' : 'light',
-    bg: root.bg, html: '', imgs: [], buttons: [], items: [], acc: [], stats: [], reviews: [],
+    bg: root.bg, icons: root.icons, html: '', imgs: [], buttons: [], items: [], acc: [], stats: [], reviews: [],
   };
   const html: string[] = [];
   const addItems = (items: Item[], kind?: ItemKind) => {
@@ -181,7 +182,7 @@ export const toSection = (root: Box): Sec => {
       case 'text': html.push(n.html); break;
       case 'list': html.push(listHtml(n)); break;
       case 'img': s.imgs.push(n.src); break;
-      case 'gallery': if (n.strip) s.strip = n.imgs; else s.imgs.push(...n.imgs); break;
+      case 'gallery': if (n.strip) s.strip = n.imgs.map((src, i) => ({ src, label: n.labels?.[i] })); else s.imgs.push(...n.imgs); break;
       case 'logos': s.logos = n; break;
       case 'btn': if (!s.buttons.some((b) => b.href === n.href)) s.buttons.push({ text: label(n.text), href: n.href }); break;
       case 'box': addItems([itemFrom([n])]); break;

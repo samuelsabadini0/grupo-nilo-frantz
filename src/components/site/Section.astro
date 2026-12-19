@@ -74,7 +74,7 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
 <section class:list={['ss', `ss--${variant}`, { 'ss--dark': dark, 'ss--tint': tint }]} id={s.id}>
   <div class="wrap reveal">
     {/* Cabeçalho da seção: rótulo + título à esquerda, texto de apoio à direita (como no Grupo) */}
-    {variant !== 'purpose' && variant !== 'split' && variant !== 'cta' && variant !== 'contact' && variant !== 'faq' && variant !== 'timeline' && (s.title || s.eyebrow || s.html) && (
+    {variant !== 'purpose' && variant !== 'strip' && variant !== 'split' && variant !== 'cta' && variant !== 'contact' && variant !== 'faq' && variant !== 'timeline' && (s.title || s.eyebrow || s.html) && (
       <div class="ss-head ss-head--wide">
         <div>
           {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
@@ -107,7 +107,18 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
     )}
 
     {s.strip && variant === 'strip' && (
-      <div class="ss-strip">{s.strip.map((src) => <div class="media"><img src={src} alt="" loading="lazy" /></div>)}</div>
+      <div class="ss-mosaic">
+        <div class="ss-mosaic__head">
+          {s.eyebrow && <p class="eyebrow ss-eyebrow">{s.eyebrow}</p>}
+          {s.title && <h2 class="ss-title">{s.title}</h2>}
+        </div>
+        {s.strip.map((p) => (
+          <figure>
+            <div class="media"><img src={p.src} alt={p.label ?? ''} loading="lazy" /></div>
+            {p.label && <figcaption>{p.label}</figcaption>}
+          </figure>
+        ))}
+      </div>
     )}
 
     {s.logos && variant === 'logos' && (
@@ -172,6 +183,7 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
         {g.items.map((it, i) => {
           const body = (
             <>
+              {s.icons?.[i] && <span class="ss-card__icon"><Icon name={s.icons[i]} size={22} /></span>}
               {it.eyebrow && !/^\d+$/.test(it.eyebrow) && <p class="ss-card__kicker">{it.eyebrow}</p>}
               {it.title && <h3>{it.title}</h3>}
               {it.html && <div class="ss-rich" set:html={it.html} />}
@@ -380,7 +392,7 @@ const groups = s.items.reduce<{ label?: string; items: Item[] }[]>((acc, it) => 
         </div>
         <div class="ss-contact__side">
           {s.rdForm && (
-            <div class="ss-rd">
+            <div class="ss-rd" id="formulario">
               <div role="main" id={s.rdForm.id}></div>
               <script is:inline src="https://d335luupugsy2.cloudfront.net/js/rdstation-forms/stable/rdstation-forms.min.js"></script>
               <script is:inline define:vars={{ rd: s.rdForm }}>

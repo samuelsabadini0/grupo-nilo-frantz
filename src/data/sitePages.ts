@@ -20,7 +20,7 @@ export type Block =
   | { t: 'counter'; prefix: string; value: string; suffix: string; title: string }
   | { t: 'acc'; items: { title: string; html: string }[] }
   | { t: 'video'; url: string; poster?: string }
-  | { t: 'gallery'; imgs: string[]; /** Faixa de fotos da clínica, sem texto */ strip?: boolean }
+  | { t: 'gallery'; imgs: string[]; /** Mosaico de fotos da clínica, com legendas */ strip?: boolean; labels?: string[] }
   | { t: 'logos'; label?: string; items: { src: string; alt: string }[] }
   | { t: 'reviews'; items: { name: string; text: string }[] }
   | { t: 'form'; fields: { label: string; kind: string; ph: string; opts: string[] }[]; btn: string }
@@ -42,6 +42,8 @@ export interface Box {
   tone?: 'dark' | 'tint' | 'white';
   /** Painel escuro + texto com frase em destaque + destaques curtos ("Nosso propósito") */
   layout?: 'purpose';
+  /** Ícones dos cards, na ordem */
+  icons?: string[];
   kids: Node[];
 }
 export type Node = Box | Block;

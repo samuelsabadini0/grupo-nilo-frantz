@@ -1,6 +1,7 @@
 ---
 // Página de um site institucional no visual do Grupo: menu com submenus, hero, seções e rodapé.
 // O conteúdo de cada parte vem do site atual; o desenho é o dos componentes do Grupo.
+import sharp from 'sharp';
 import Base from '../../layouts/Base.astro';
 import Icon from '../Icon.astro';
 import Section from './Section.astro';
@@ -76,6 +77,8 @@ const unit = heroBlocks.some((b) => b.t === 'list' && /^endere/i.test(b.items[0]
 const digits = (t: string) => t.replace(/\D/g, '');
 // Telefone que no site atual abre o WhatsApp continua abrindo
 const phoneHref = (p: string) => hero.html.match(/https:\/\/wa\.me\/\d+/g)?.find((u) => u.endsWith(digits(p))) ?? `tel:+55${digits(p)}`;
+// Fotos pequenas das unidades ficam perto do tamanho real, para não estourar
+const bigPhoto = !!unit && !!heroImg && ((await sharp(`public${heroImg}`).metadata()).width ?? 0) >= 1000;
 const heroHtml = unit ? hero.html.slice(0, hero.html.search(/<ul><li>Endere/i)) : hero.html;
 
 // Rodapé: colunas de links e textos do rodapé original; blocos de chamada/newsletter viram seção
@@ -162,20 +165,38 @@ copyright ||= footCopy || `© ${new Date().getFullYear()} ${site.name}`;
     </div>
   </header>
 
-  <main class="sx">
+  <main class={`sx sx--${site.slug}`}>
     {profile ? (
       <Profile p={profile} others={team.filter((t) => t.href !== page.path)} teamHref={teamPage?.path} teamLabel={teamPage ? 'Equipe' : site.name} />
     ) : contact ? (
       <Contact c={contact} cta={mainCta} />
     ) : treatment ? (
       <Treatment t={treatment} cta={mainCta} />
+    ) : unit ? (
+      <section class:list={['un-hero', { 'un-hero--big': bigPhoto }]} id={hero.id}>
+        <div class="wrap un-hero__in">
+          <div class="un-hero__bg"></div>
+          <div class="un-hero__text">
+            {hero.eyebrow && <p class="eyebrow sx-hero__eyebrow">{hero.eyebrow}</p>}
+            <h1>{hero.title}</h1>
+            <div class="ss-rich" set:html={heroHtml} />
+          </div>
+          {heroImg && <div class="media un-hero__photo"><img src={heroImg} alt="" fetchpriority="high" /></div>}
+                  <dl class="sx-unit">
+            <div><dt><Icon name="pin" size={20} />Endereço</dt><dd>{unit.address.map((l) => <span>{l}</span>)}</dd></div>
+            {unit.hours.length > 0 && <div><dt><Icon name="clock" size={20} />Horário</dt><dd>{unit.hours.map((l) => <span>{l}</span>)}</dd></div>}
+            {unit.phones.length > 0 && <div><dt><Icon name="phone" size={20} />Telefone</dt><dd>{unit.phones.map((l) => <a href={phoneHref(l)} {...ext(phoneHref(l))}>{l}</a>)}</dd></div>}
+            {unit.emails.length > 0 && <div><dt><Icon name="mail" size={20} />E-mail</dt><dd>{unit.emails.map((l) => <a href={`mailto:${l}`}>{l.split('@')[0]}@<wbr />{l.split('@')[1]}</a>)}</dd></div>}
+          </dl>
+        </div>
+      </section>
     ) : heroVideo ? (
       <section class="sx-banner sx-banner--video" id={hero.id}>
         <div class="wrap">
           <h1 class="sr-only">{site.name}</h1>
           <div class="sx-video" data-hero-video>
             <video src={heroVideo} poster={hero.poster} playsinline preload="none"></video>
-            <button type="button" data-hero-play><span><Icon name="play" size={26} /></span>Assista ao vídeo</button>
+            <button type="button" data-hero-play><span class="sx-video__cta"><i><Icon name="play" size={20} /></i>Assista ao vídeo</span></button>
           </div>
         </div>
       </section>
@@ -195,15 +216,7 @@ copyright ||= footCopy || `© ${new Date().getFullYear()} ${site.name}`;
           <div class="sx-hero__text">
             {hero.eyebrow && <p class="eyebrow sx-hero__eyebrow">{hero.eyebrow}</p>}
             {hero.title && <h1>{hero.title}</h1>}
-            {heroHtml && <div class="sx-hero__lead ss-rich" set:html={heroHtml} />}
-            {unit && (
-              <dl class="sx-unit">
-                <div><dt><Icon name="pin" size={20} />Endereço</dt><dd>{unit.address.map((l) => <span>{l}</span>)}</dd></div>
-                {unit.hours.length > 0 && <div><dt><Icon name="clock" size={20} />Horário</dt><dd>{unit.hours.map((l) => <span>{l}</span>)}</dd></div>}
-                {unit.phones.length > 0 && <div><dt><Icon name="phone" size={20} />Telefone</dt><dd>{unit.phones.map((l) => <a href={phoneHref(l)} {...ext(phoneHref(l))}>{l}</a>)}</dd></div>}
-                {unit.emails.length > 0 && <div><dt><Icon name="mail" size={20} />E-mail</dt><dd>{unit.emails.map((l) => <a href={`mailto:${l}`}>{l.split('@')[0]}@<wbr />{l.split('@')[1]}</a>)}</dd></div>}
-              </dl>
-            )}
+            {hero.html && <div class="sx-hero__lead ss-rich" set:html={hero.html} />}
             {hero.buttons.length > 0 && (
               <div class="sx-hero__ctas">
                 {hero.buttons.map((b) => <a class="ss-pill" href={fixAnchor(b.href)} {...ext(b.href)}>{b.text} <Icon name="arrow" size={18} /></a>)}
